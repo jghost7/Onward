@@ -6,7 +6,7 @@ the font). They are mock-ups. Replace them with real captures as you get them: d
 
 ## Before you shoot
 
-- Turn off every other quest addon for the session (Zygor, Questie's tracker, RXP). The page
+- Turn off every other quest addon and quest tracker for the session. The page
   must not show another guide's panel.
 - Hide chat and the clutter around the panel; keep the minimap if you like.
 - Panel size 1.2–1.4 in Options, so the text reads on the page.

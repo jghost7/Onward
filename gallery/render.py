@@ -2,6 +2,9 @@
 
     python gallery/render.py [card ...]
 
+Also writes 1600x900 JPEGs to gallery/web/, which the CurseForge description loads from GitHub.
+Icons in assets/icons/ are PNG copies of Onward/media/*.tga.
+
 These are rendered mock-ups built from the addon's own colours and icons over blurred game scenery,
 not game captures; swap in real captures as they come (see SHOTS.md).
 """
@@ -11,6 +14,7 @@ import pathlib
 import sys
 import threading
 
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -37,6 +41,10 @@ def main():
             f = out / f"{CARDS.index(c) + 1:02d}-{c}.png"
             pg.screenshot(path=str(f))
             print("wrote", f)
+            # the copy the CurseForge page and README load (gallery/web on main)
+            web = HERE / "web"
+            web.mkdir(exist_ok=True)
+            Image.open(f).convert("RGB").resize((1600, 900), Image.LANCZOS).save(web / (f.stem + ".jpg"), quality=86, optimize=True)
         b.close()
     srv.shutdown()
 
