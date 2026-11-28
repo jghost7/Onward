@@ -506,11 +506,6 @@ choice(1, "theme", "Look", {
     { value = "neon", label = "Neon", tip = function() return lookTip("Deep purple glass with a teal edge and hot-pink highlights.") end },
 }, nil, function() S.Refresh() end, true)
 fontPicker(1, "Font", "Font for all Onward text. Automatic uses EllesmereUI's font when installed, otherwise each look's default. Includes SharedMedia fonts.")
-choice(1, "headerArt", "Header art", {
-    { value = "off", label = "Off", tip = "Clean glass header with no background art." },
-    { value = "shot", label = "Zone art", tip = "Faded zone artwork behind the header, falling back to map tiles." },
-    { value = "map", label = "Map strip", tip = "Faded strip of the zone's map behind the header." },
-}, nil, function() if W.UI then W.UI.HEADER_ART = nil end end)
 
 section(2, "Panel Layout")
 slider(2, "showNext", "Upcoming steps shown", 0, 8, 1, "%d")

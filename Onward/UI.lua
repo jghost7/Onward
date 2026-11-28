@@ -2,7 +2,6 @@
 -- Everything redraws only on WF_UPDATED / WF_PARTY_UPDATED (both debounced upstream).
 local _, W = ...
 local UI = {}
-UI.HEADER_ART = nil   -- nil reads W.db.headerArt ("off" by default); tests may override directly
 W.UI = UI
 
 local G, QS, P, WP = W.Guide, W.QuestState, W.Party, W.Waypoint
@@ -263,121 +262,6 @@ barGlint:SetTexture(MEDIA .. "glow")
 if barGlint.SetBlendMode then barGlint:SetBlendMode("ADD") end
 barGlint:SetSize(26, 12)
 barGlint:Hide()
-
--- header art (Options > Panel): a picture of the guide's zone, or a faded strip of its map, masked
--- so it fades out under the title and toward the card; a little variety per guide
-local ART_TOP, ART_H = 1, 44    -- behind the title row; colourless, faint, and masked away from the title
-local artTiles = {}
-local artMask = f.CreateMaskTexture and f:CreateMaskTexture()
-for i = 1, 2 do
-    local t = f:CreateTexture(nil, "BACKGROUND", nil, -3)
-    t:SetHeight(ART_H)
-    if t.SetDesaturation then t:SetDesaturation(1) end   -- grey only: it must never compete with the text
-    t:Hide()
-    artTiles[i] = t
-end
-artTiles[1]:SetPoint("TOPLEFT", 4, -ART_TOP)
-artTiles[1]:SetPoint("RIGHT", f, "TOP", 0, 0)
-artTiles[2]:SetPoint("TOPLEFT", artTiles[1], "TOPRIGHT")
-artTiles[2]:SetPoint("RIGHT", f, "RIGHT", -4, 0)
-if artMask then
-    artMask:SetTexture(MEDIA .. "zone_mask", "CLAMPTOBLACKADDITIONAL", "CLAMPTOBLACKADDITIONAL")
-    artMask:SetPoint("TOPLEFT", artTiles[1])
-    artMask:SetPoint("BOTTOMRIGHT", artTiles[2])
-    for _, t in ipairs(artTiles) do if t.AddMaskTexture then t:AddMaskTexture(artMask) end end
-end
-local ART_ALPHA = artMask and 0.16 or 0.07   -- without a mask the edges are hard, so fainter still
-
--- the guide's own map: the one most of its steps are on (the smart guide: where you are)
-local guideMap = {}
-local function mapFor(g)
-    if not g then return end
-    if g.id == "smart" or g.kind == "profession" then return C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player") end
-    if guideMap[g.id] == nil then
-        local n, best, bestN, named = {}, false, 0, nil
-        for _, s in ipairs(g.steps or {}) do
-            local m = s.at and s.at.map
-            if m then
-                n[m] = (n[m] or 0) + 1
-                if n[m] > bestN then best, bestN = m, n[m] end
-                -- the map named like the guide's zone wins (Alterac's steps are mostly in Hillsbrad)
-                if not named and g.zone and C_Map.GetMapInfo then
-                    local info = C_Map.GetMapInfo(m)
-                    if info and info.name == g.zone then named = m end
-                end
-            end
-        end
-        guideMap[g.id] = named or best
-    end
-    return guideMap[g.id] or nil
-end
-
--- two map tiles from the middle of the zone, the middle band of each
-local artFor = {}
-function UI.ZoneArt(map)
-    if not map then return end
-    if not artFor[map] then   -- only found art is cached: map data can arrive late
-        local ok, layers = pcall(C_Map.GetMapArtLayers or function() end, map)
-        local ok2, tex = pcall(C_Map.GetMapArtLayerTextures or function() end, map, 1)
-        local L = ok and type(layers) == "table" and layers[1]
-        if L and ok2 and type(tex) == "table" and #tex > 1 and (L.tileWidth or 0) > 0 then
-            local cols = math.ceil(L.layerWidth / L.tileWidth)
-            local rows = math.ceil(L.layerHeight / L.tileHeight)
-            local r = math.floor((rows - 1) / 2)
-            local c = math.max(0, math.floor(cols / 2) - 1)
-            local a, b = tex[r * cols + c + 1], tex[r * cols + c + 2]
-            if a and b then artFor[map] = { a, b } end
-        end
-    end
-    return artFor[map]
-end
-
--- a picture of the zone itself (Onward/ZoneShots.lua): a screenshot (tools/make_zone_art.py, shown
--- faded) or a generated ink painting (tools/gen_zone_art.py: pale ink on black, drawn additively so
--- the black adds nothing and only the brushwork shows); one 512x64 strip over the whole header
-local shotTex = f:CreateTexture(nil, "BACKGROUND", nil, -3)
-shotTex:SetPoint("TOPLEFT", artTiles[1])
-shotTex:SetPoint("BOTTOMRIGHT", artTiles[2])
-if shotTex.SetDesaturation then shotTex:SetDesaturation(1) end
-if artMask and shotTex.AddMaskTexture then shotTex:AddMaskTexture(artMask) end
-shotTex:Hide()
-local SHOT_ALPHA = artMask and 0.20 or 0.08
-local INK_ALPHA = 0.22   -- added light: faint grey brushwork, about as present as the map strip
-
-local artShown
-local function renderArt(g)
-    local mode = UI.HEADER_ART or (W.db and W.db.headerArt) or "off"
-    local map = mode ~= "off" and mapFor(g) or nil
-    local kind = mode == "shot" and map and W.ZoneShots and W.ZoneShots[map]
-    if kind == true then kind = "shot" end
-    local shot = kind and (MEDIA .. "zones\\" .. map .. (kind == "ink" and "_ink" or "")) or nil
-    local tiles = not shot and UI.ZoneArt(map) or nil
-    local key = shot or (tiles and (tiles[1] .. ":" .. tiles[2])) or ""
-    if key == artShown then return key ~= "" end
-    artShown = key
-    if shot then
-        shotTex:SetTexture(shot)
-        if shotTex.SetBlendMode then shotTex:SetBlendMode(kind == "ink" and "ADD" or "BLEND") end
-        shotTex.baseA = kind == "ink" and INK_ALPHA or SHOT_ALPHA
-        shotTex:SetVertexColor(1, 1, 1, shotTex.baseA)
-        shotTex:Show()
-    else
-        shotTex:Hide()
-    end
-    for i, t in ipairs(artTiles) do
-        if tiles then
-            t:SetTexture(tiles[i])
-            t:SetTexCoord(0, 1, 0.36, 0.64)
-            t.baseA = ART_ALPHA
-            t:SetVertexColor(1, 1, 1, ART_ALPHA)
-            t:Show()
-        else
-            t:Hide()
-        end
-    end
-    return key ~= ""
-end
-UI.artTiles, UI.shotTex = artTiles, shotTex
 
 -- current step card (clickable: notes complete on click, others open the map);
 -- sits on a slightly brighter inset so the current step reads first
@@ -1241,16 +1125,10 @@ local function playTurn(y)
     end)
 end
 
--- the guide is finished: the header art warms to full colour and back, the bar glows once
+-- the guide is finished: the progress bar glows once
 function UI.PlayFinished()
     return A.Play("finished", 2.4, function(t)
         local b = A.Bump(t)
-        for _, tex in ipairs(artTiles) do
-            if tex.SetDesaturation then tex:SetDesaturation(1 - 0.85 * b) end
-            tex:SetVertexColor(1, 1, 1, math.min(1, (tonumber(tex.baseA) or ART_ALPHA) * (1 + 2.5 * b)))
-        end
-        if shotTex.SetDesaturation then shotTex:SetDesaturation(1 - 0.85 * b) end
-        shotTex:SetVertexColor(1, 1, 1, math.min(1, (tonumber(shotTex.baseA) or SHOT_ALPHA) * (1 + 2.5 * b)))
         barGlow:SetVertexColor(S.ACCENT[1], S.ACCENT[2], S.ACCENT[3], 0.35 + 0.65 * b)
     end)
 end
@@ -1273,7 +1151,6 @@ function UI:Render()
     btnCollapse.icon:SetTexture(MEDIA .. (W.db.collapsed and "expand" or "collapse"))
     UI.btnArrow:SetTint(W.db.arrow and C.accent or C.sub)
     f.glass:SetOpacity(W.db.bgAlpha or 0.72)
-    renderArt(g)
 
     local list = G:Upcoming(W.db.showNext + 4)   -- extra so grouped steps don't shorten the list
     local step = list[1]

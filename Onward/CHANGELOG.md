@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.13
+
+- **Removed Header art:** Removed the low-visibility header art setting (`Header art` under
+  Appearance), `ZoneShots.lua`, the `SCREENSHOT_SUCCEEDED` listener, and ~2.2 MB of unused
+  `media/zones/` ink textures and `zone_mask.tga`, cleaning up stale `zoneArt`/`headerArt`/`shots`
+  SavedVariables on load.
+
 ## 0.9.12
 
 - **`extraObjectives` action sites & notes:** Updated `tools/draft_guide.py`,

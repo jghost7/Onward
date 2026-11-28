@@ -31,7 +31,6 @@ local DEFAULTS = {
     targetMark = true,       -- put a skull on the mob it targets
     itemButton = true,       -- button that uses the quest's item (fletch the bundles, throw the spear)
     targetDetached = false,  -- target, item and Later buttons in a movable dock instead of the card's action strip
-    headerArt = "off",       -- behind the panel header: "off", "shot" (zone picture, map fallback), "map"
     targetPoint = nil,
     -- travel
     trailBack = true,
@@ -154,25 +153,13 @@ W:On("ADDON_LOADED", function(_, name)
     if name ~= ADDON then return end
     OnwardDB = applyDefaults(OnwardDB or {}, DEFAULTS)
     OnwardCharDB = applyDefaults(OnwardCharDB or {}, CHAR_DEFAULTS)
-    if OnwardDB.zoneArt == false then OnwardDB.headerArt = "off" end   -- 0.6.x on/off switch
-    OnwardDB.zoneArt = nil
+    OnwardDB.zoneArt, OnwardDB.headerArt, OnwardDB.shots = nil, nil, nil
     W.db, W.cdb = OnwardDB, OnwardCharDB
     W:Fire("WF_INIT")
 end)
 
 W:On("PLAYER_ENTERING_WORLD", function()
     W:RequestRefresh(0.5)
-end)
-
--- Zone shots: each screenshot you take is noted with when and where (tools/make_zone_art.py
--- matches the note to the file by its time and turns it into that zone's header picture)
-W:On("SCREENSHOT_SUCCEEDED", function()
-    local map = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-    if not map then return end
-    W.db.shots = W.db.shots or {}
-    local shots = W.db.shots
-    shots[#shots + 1] = { t = time(), map = map, zone = W.Safe(GetZoneText and GetZoneText()), sub = W.Safe(GetSubZoneText and GetSubZoneText()) }
-    while #shots > 300 do table.remove(shots, 1) end
 end)
 
 ---------------------------------------------------------------------------
