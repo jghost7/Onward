@@ -281,17 +281,20 @@ linkZones(1436, { 1431 })                             -- Westfall <-> Duskwood
 linkZones(1431, { 1433, 1434, 1430 })                 -- Duskwood <-> Redridge, STV, Deadwind Pass
 linkZones(1430, { 1435 })                             -- Deadwind Pass <-> Swamp of Sorrows
 linkZones(1435, { 1419 })                             -- Swamp of Sorrows <-> Blasted Lands
+linkZones(2548, { 1433, 1428, 1418, 1435 })           -- Riverglades <-> Redridge, Burning Steppes, Badlands, Swamp of Sorrows
 -- Kalimdor
 linkZones(1438, { 1457 })                             -- Teldrassil <-> Darnassus (island)
 linkZones(1439, { 1440 })                             -- Darkshore <-> Ashenvale
 linkZones(1440, { 1448, 1447, 1413, 1442 })           -- Ashenvale <-> Felwood, Azshara, Barrens, Stonetalon
 linkZones(1448, { 1450, 1452 })                       -- Felwood <-> Moonglade, Winterspring
 linkZones(1450, { 1452 })                             -- Moonglade <-> Winterspring
+linkZones(2482, { 1452 })                             -- Mount Hyjal <-> Winterspring (Darkwhisper Gorge passage only)
 linkZones(1411, { 1454, 1413 })                       -- Durotar <-> Orgrimmar, Barrens
 linkZones(1413, { 1412, 1442, 1445, 1441 })           -- Barrens <-> Mulgore, Stonetalon, Dustwallow, 1k Needles
 linkZones(1412, { 1456 })                             -- Mulgore <-> Thunder Bluff
 linkZones(1442, { 1443 })                             -- Stonetalon <-> Desolace
 linkZones(1443, { 1444 })                             -- Desolace <-> Feralas
+linkZones(2652, { 1443, 1444 })                       -- Shen'dralas <-> Desolace, Feralas
 linkZones(1444, { 1441 })                             -- Feralas <-> 1k Needles
 linkZones(1441, { 1446 })                             -- 1k Needles <-> Tanaris
 linkZones(1446, { 1449 })                             -- Tanaris <-> Un'Goro
@@ -318,6 +321,8 @@ local ZONE_NAME_MAP = {
     ["desolace"] = 1443, ["feralas"] = 1444, ["dustwallow marsh"] = 1445, ["dustwallow"] = 1445,
     ["tanaris"] = 1446, ["azshara"] = 1447, ["felwood"] = 1448, ["un'goro crater"] = 1449,
     ["moonglade"] = 1450, ["silithus"] = 1451, ["winterspring"] = 1452,
+    ["mount hyjal"] = 2482, ["hyjal"] = 2482, ["riverglades"] = 2548, ["the riverglades"] = 2548,
+    ["shen'dralas"] = 2652,
 }
 
 local function nodeZone(n)

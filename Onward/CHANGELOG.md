@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.14
+
+- **Mount Hyjal & Forever custom zone flight routing:** Added WoW Forever's custom zones
+  (`2482` Mount Hyjal, `2548` Riverglades, `2652` Shen'dralas) to `ZONE_ADJ` and `ZONE_NAME_MAP`
+  in `Travel.lua`, linking Mount Hyjal exclusively to Winterspring (`1452`) via Darkwhisper Gorge
+  so flights into Mount Hyjal route to Everlook instead of Azshara.
+- **Dropped Mount Hyjal transfer breadcrumbs from non-Hyjal guides:** Removed the 7 one-off
+  Mount Hyjal intro breadcrumbs (`91877`, `91882`, `91952`, `92020`, `92842`, `93269`, `97319`)
+  from Un'Goro Crater, Felwood, Azshara, Blasted Lands, Western Plaguelands, and Winterspring so
+  level 55 characters aren't sent through Darkwhisper Gorge's level 60 elites at the end of
+  another zone.
+- **Mount Hyjal entry note:** Added an opening note to `Mount Hyjal (56-60)` pointing players to
+  *Shroud of the Winter Wilds* (`98462`, Evie Whirlbrew in Everlook `60.8, 37.8`) for a shrouding
+  potion to ride safely past Darkwhisper Gorge's level 60 elites and grab the Hyjal flight path.
+
 ## 0.9.13
 
 - **Removed Header art:** Removed the low-visibility header art setting (`Header art` under

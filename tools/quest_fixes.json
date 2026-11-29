@@ -36,23 +36,23 @@
   },
   "91877": {
     "name": "Demon Hunter's Hunter",
-    "minLevel": 55,
-    "why": "Mount Hyjal intro breadcrumb from Azshara missing requiredLevel in QuestieDB (level 55 Mount Hyjal breadcrumb, matching 97319)."
+    "drop": true,
+    "why": "Mount Hyjal intro breadcrumb from Azshara: not a prerequisite for any Mount Hyjal quest, and sends level 55 players through Darkwhisper Gorge's level 60 elites for a one-off turn-in."
   },
   "91882": {
     "name": "The Grand Alliance",
-    "minLevel": 55,
-    "why": "Mount Hyjal intro breadcrumb from Blasted Lands missing requiredLevel in QuestieDB (level 55 Mount Hyjal breadcrumb, matching 97319)."
+    "drop": true,
+    "why": "Mount Hyjal intro breadcrumb from Blasted Lands: not a prerequisite for any Mount Hyjal quest, and sends level 55 players through Darkwhisper Gorge's level 60 elites for a one-off turn-in."
   },
   "91952": {
     "name": "The Source of the Corruption",
-    "minLevel": 55,
-    "why": "Mount Hyjal intro breadcrumb from Greta Mosshoof to Ketharas. QuestieDB omits requiredLevel; Greta shows a silver ! until level 55 (matching 97319)."
+    "drop": true,
+    "why": "Mount Hyjal intro breadcrumb from Felwood: not a prerequisite for any Mount Hyjal quest, and sends level 55 players through Darkwhisper Gorge's level 60 elites for a one-off turn-in."
   },
   "92020": {
     "name": "Hol'anyee's Big Book of Big Lizards",
-    "minLevel": 55,
-    "why": "Mount Hyjal intro breadcrumb from Hol'anyee Marshal in Un'Goro Crater to Tiala Whitemane on Mount Hyjal. QuestieDB omits requiredLevel; requires level 55."
+    "drop": true,
+    "why": "Mount Hyjal intro breadcrumb from Un'Goro Crater: not a prerequisite for any Mount Hyjal quest, and sends level 55 players through Darkwhisper Gorge's level 60 elites for a one-off turn-in."
   },
   "92612": {
     "name": "Aid from Moonglade",
@@ -61,13 +61,18 @@
   },
   "92842": {
     "name": "A Cousin Abroad",
-    "minLevel": 55,
-    "why": "Mount Hyjal intro breadcrumb from Western Plaguelands missing requiredLevel in QuestieDB (Alliance/shared counterpart of 97319 which has requiredLevel 55)."
+    "drop": true,
+    "why": "Mount Hyjal intro breadcrumb from Western Plaguelands: not a prerequisite for any Mount Hyjal quest, and sends level 55 players through Darkwhisper Gorge's level 60 elites for a one-off turn-in."
   },
   "93269": {
     "name": "Top of the Post",
-    "minLevel": 55,
-    "why": "Mount Hyjal intro breadcrumb from Winterspring (level 58) missing requiredLevel in QuestieDB."
+    "drop": true,
+    "why": "Mount Hyjal intro breadcrumb from Winterspring: not a prerequisite for any Mount Hyjal quest, and sends level 55 players through Darkwhisper Gorge's level 60 elites for a one-off turn-in."
+  },
+  "97319": {
+    "name": "A Cousin Abroad",
+    "drop": true,
+    "why": "Mount Hyjal intro breadcrumb from Western Plaguelands (Horde counterpart of 92842): not a prerequisite for any Mount Hyjal quest, and sends level 55 players through Darkwhisper Gorge's level 60 elites for a one-off turn-in."
   },
   "95183": {
     "name": "Step One: Rock",

@@ -5,7 +5,7 @@ Onward:RegisterGuide{
   id = "mount-hyjal-a", title = "Mount Hyjal (56-60)", faction = "Alliance", zone = "Mount Hyjal",
   levels = { 56, 60 },
   steps = [[
-accept 92702 |npc Fenwick Togglespring |at 2482 25.3,75.9 |lvl 54  -- Branch Out (56)
+accept 92702 |npc Fenwick Togglespring |at 2482 25.3,75.9 |note Entering Mount Hyjal: head south from Everlook through Darkwhisper Gorge (level 60 elites). Grab Shroud of the Winter Wilds from Evie Whirlbrew in Everlook (60.8, 37.8) for a shrouding potion to ride past safely, then grab the Mount Hyjal flight path once inside. |lvl 54  -- Branch Out (56)
 complete 92702 |at 2482 24.8,77.7  -- Branch Out (56)
 turnin 92702 |npc Fenwick Togglespring |at 2482 25.3,75.9  -- Branch Out (56)
 accept 92064 |npc Fenwick Togglespring |at 2482 25.3,75.9 |lvl 54 |preany 92702  -- Tree Free (56)

@@ -3019,9 +3019,33 @@ do
         adv and adv.to and adv.to.name == "Camp Mojache, Feralas",
         adv and adv.to and adv.to.name or "nil")
 
+    -- Mount Hyjal (2482) is only reachable on foot from Winterspring (1452) via Darkwhisper Gorge,
+    -- NOT from Azshara (1447) despite Valormok being closer straight-line (~1823 yd vs ~2126 yd).
+    check("zone graph: Winterspring -> Mount Hyjal is 1 hop, Azshara -> Mount Hyjal is 4 hops",
+        TR.ZoneHops(1452, 2482) == 1 and TR.ZoneHops(1447, 2482) == 4,
+        tostring(TR.ZoneHops(1452, 2482)) .. "/" .. tostring(TR.ZoneHops(1447, 2482)))
+    MOCK.mapCont = { [1414] = 11, [1449] = 11, [1447] = 11, [1448] = 11, [1452] = 11, [2482] = 11 }
+    MOCK.mapOffset[1414] = 0
+    MOCK.mapOffset[1449] = 12000   -- Marshal's Refuge, Un'Goro: (50, 50) -> world (500, -11500)
+    MOCK.mapOffset[2482] = 0       -- Summit of Eternity, Mount Hyjal: (50, 50) -> world (500, 500)
+    MOCK.taxi = {
+        { name = "Marshal's Refuge, Un'Goro Crater", nodeID = 421, slotIndex = 1, state = 0, position = { x = 12.50,  y = 0.50 } },
+        { name = "Valormok, Azshara",                nodeID = 422, slotIndex = 2, state = 1, position = { x = 2.323,  y = 0.50 } },  -- 1823 yd straight from Hyjal, 10177 yd flight
+        { name = "Bloodvenom Post, Felwood",         nodeID = 423, slotIndex = 3, state = 1, position = { x = 3.477,  y = 0.50 } },  -- 2977 yd straight, 9023 yd flight
+        { name = "Everlook, Winterspring",           nodeID = 424, slotIndex = 4, state = 1, position = { x = -1.626, y = 0.50 } },  -- 2126 yd straight, 14126 yd flight
+    }
+    MOCK.pos = { map = 1449, x = 0.50, y = 0.50 }
+    W.cdb.mountSpeed = 11.2
+    TR:Refresh(true)
+    MOCK.advance(4)
+    adv = TR:Advice(2482, 50, 50)
+    check("Mount Hyjal routing: Un'Goro -> Mount Hyjal flies to Everlook (Winterspring), not Valormok (Azshara)",
+        adv and adv.to and adv.to.name == "Everlook, Winterspring",
+        adv and adv.to and adv.to.name or "nil")
+
     MOCK.mapCont = savedCont
     MOCK.mapOffset[1414], MOCK.mapOffset[1435], MOCK.mapOffset[1417], MOCK.mapOffset[1424], MOCK.mapOffset[1425] = nil, nil, nil, nil, nil
-    MOCK.mapOffset[1454], MOCK.mapOffset[1443], MOCK.mapOffset[1444] = nil, nil, nil
+    MOCK.mapOffset[1454], MOCK.mapOffset[1443], MOCK.mapOffset[1444], MOCK.mapOffset[1449], MOCK.mapOffset[2482] = nil, nil, nil, nil, nil
     MOCK.taxi, MOCK.pos = savedTaxi, savedPos
     W.cdb.mountSpeed, W.cdb.taxiNet, W.cdb.taxi = savedMount, savedNet, savedKnown
     TR:Refresh(true)
@@ -3336,13 +3360,17 @@ do
     check("extraObjectives: A Plague Upon Thee (5904) gets Termite Barrel coordinates from extraObjectives",
         wplA and wplA.steps:find("complete 5904 |at 1422 ", 1, true))
     local felA = G:Get("felwood-a")
-    check("quest fixes: The Source of the Corruption (91952) carries |lvl 55 gate in Felwood guides",
-        felH and felH.steps:find("accept 91952[^\n]-|lvl 55")
-            and felA and felA.steps:find("accept 91952[^\n]-|lvl 55"))
+    check("quest fixes: Mount Hyjal breadcrumb 91952 dropped from Felwood guides",
+        felH and not felH.steps:find("accept 91952", 1, true)
+            and felA and not felA.steps:find("accept 91952", 1, true))
     local ungH, ungA = G:Get("un-goro-crater-h"), G:Get("un-goro-crater-a")
-    check("quest fixes: Hol'anyee's Big Book of Big Lizards (92020) carries |lvl 55 gate in Un'Goro guides",
-        ungH and ungH.steps:find("accept 92020[^\n]-|lvl 55")
-            and ungA and ungA.steps:find("accept 92020[^\n]-|lvl 55"))
+    check("quest fixes: Mount Hyjal breadcrumb 92020 dropped from Un'Goro guides",
+        ungH and not ungH.steps:find("accept 92020", 1, true)
+            and ungA and not ungA.steps:find("accept 92020", 1, true))
+    local hyjH, hyjA = G:Get("mount-hyjal-h"), G:Get("mount-hyjal-a")
+    check("Mount Hyjal guides open with Darkwhisper Gorge shrouding-potion entry note",
+        hyjH and hyjH.steps:find("Shroud of the Winter Wilds", 1, true)
+            and hyjA and hyjA.steps:find("Shroud of the Winter Wilds", 1, true))
 
     W.db.groupQuests = savedGroup
     UnitFactionGroup, UnitClass, UnitRace, UnitLevel = savedFaction, savedClass, savedRace, savedLevel

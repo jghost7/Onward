@@ -5,7 +5,7 @@ Onward:RegisterGuide{
   id = "mount-hyjal-h", title = "Mount Hyjal (56-60)", faction = "Horde", zone = "Mount Hyjal",
   levels = { 56, 60 },
   steps = [[
-accept 93828 |npc Fennar Mossmane |at 2482 20.2,78.0 |lvl 54  -- Herbs of the Hollow (57)
+accept 93828 |npc Fennar Mossmane |at 2482 20.2,78.0 |note Entering Mount Hyjal: head south from Everlook through Darkwhisper Gorge (level 60 elites). Grab Shroud of the Winter Wilds from Evie Whirlbrew in Everlook (60.8, 37.8) for a shrouding potion to ride past safely, then grab the Mount Hyjal flight path once inside. |lvl 54  -- Herbs of the Hollow (57)
 accept 93830 |npc Fennar Mossmane |at 2482 20.2,78.0 |lvl 54  -- Water of Hyjal (57)
 accept 95273 |npc Fennar Mossmane |at 2482 20.2,78.0 |group elite |lvl 54  -- Water of Hyjal (59)
 accept 93834 |npc Dala Fairmaw |at 2482 21.1,78.5 |value mid |lvl 54  -- Burrow Beetles (57)

@@ -1958,6 +1958,11 @@ def flight_tiers(zone, entries, tiers):
     return out
 
 
+ZONE_INTRO_NOTE = {
+    2482: "Entering Mount Hyjal: head south from Everlook through Darkwhisper Gorge (level 60 elites). Grab Shroud of the Winter Wilds from Evie Whirlbrew in Everlook (60.8, 37.8) for a shrouding potion to ride past safely, then grab the Mount Hyjal flight path once inside.",
+}
+
+
 def render(zone, steps, leftovers, levels, name, faction, gid=None, next_id=None, tiers=None):
     tiers = tiers or {}
     gid = gid or guide_id(name, faction)
@@ -1973,6 +1978,7 @@ def render(zone, steps, leftovers, levels, name, faction, gid=None, next_id=None
     if next_id:
         out.append(f'  next = "{next_id}",')
     out.append("  steps = [[")
+    intro_note = ZONE_INTRO_NOTE.get(zone.map)
     entries = add_home(zone, add_flights(zone, steps, levels[0]))
     ftiers = flight_tiers(zone, entries, tiers)
     emitted_picks = set()
@@ -2015,6 +2021,9 @@ def render(zone, steps, leftovers, levels, name, faction, gid=None, next_id=None
             mobs = f" |mobs {';'.join(q['startMobs'])}" if q.get("startMobs") else ""
             if is_loose:
                 note = f" |note {clean(loose_note(zone, q))}"
+            elif intro_note and not note:
+                note = f" |note {clean(intro_note)}"
+                intro_note = None
             out.append(f"accept {q['id']}{npc}{fmt_at(loc)}{mobs}{note}{item}{loose}{who}{gate_tags(zone, q)}{title}")
         elif verb == "complete":
             at = f" |at {zone.map} {q['obj'][0]:.1f},{q['obj'][1]:.1f}" if q["obj"] else fmt_at(q.get("objFar"))
