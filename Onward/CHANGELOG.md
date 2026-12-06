@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.15
+
+- **Live multi-zone objective retargeting:** Updated `Waypoint.lua` (`liveOffMapSpot`, `areaList`,
+  `WP:Resolve`, `WP:ArrowTarget`, and `WF_UPDATED`) so multi-zone `complete` steps (such as
+  *Ledger from Tanaris* spanning Searing Gorge, Swamp of Sorrows, and Dustwallow Marsh)
+  automatically retarget to the nearest remaining unfinished zone once all objectives on the
+  step's original zone are done, hide stale local `Area 1 of N` camps, and trigger flight /
+  boat-zeppelin advice for the live spot's map.
+- **Zone labels on out-of-zone objectives:** Updated `QuestieBridge.lua` (`questSources`) and
+  `UI.lua` (`ObjectiveContext`) to display ` · <Zone Name>` on objective context lines whenever an
+  unfinished objective's spawns live outside your current zone (e.g., `Loot: Damaged Crate ·
+  Dustwallow Marsh`, `Kill: Jarquia · Swamp of Sorrows`).
+
 ## 0.9.14
 
 - **Mount Hyjal & Forever custom zone flight routing:** Added WoW Forever's custom zones

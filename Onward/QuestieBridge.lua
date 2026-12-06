@@ -332,8 +332,41 @@ local function rankedNames(ids, kind, preferMap)
     return out
 end
 
+local function primaryMapFromSpawns(spawns, preferMap, counts)
+    if type(spawns) ~= "table" or not ZoneDB then return end
+    for areaId, list in pairs(spawns) do
+        if type(list) == "table" and #list > 0 then
+            local uiMap = ZoneDB:GetUiMapIdByAreaId(areaId)
+            if uiMap then
+                counts[uiMap] = (counts[uiMap] or 0) + #list
+            end
+        end
+    end
+end
+
+local function bestMapForIds(npcIds, objIds, preferMap)
+    local counts = {}
+    if type(npcIds) == "table" then
+        for _, id in pairs(npcIds) do
+            local npc = QDB:GetNPC(id)
+            if npc then primaryMapFromSpawns(npc.spawns, preferMap, counts) end
+        end
+    end
+    if type(objIds) == "table" and QDB.QueryObjectSingle then
+        for _, id in pairs(objIds) do
+            primaryMapFromSpawns(QDB.QueryObjectSingle(id, "spawns"), preferMap, counts)
+        end
+    end
+    if preferMap and counts[preferMap] and counts[preferMap] > 0 then return preferMap end
+    local bestM, bestN
+    for m, n in pairs(counts) do
+        if not bestN or n > bestN or (n == bestN and m < bestM) then bestM, bestN = m, n end
+    end
+    return bestM
+end
+
 -- Per-objective source info for a quest: { kind = "item"|"object"|"killcredit"|"monster",
--- label = string, mobs = {names}, objs = {names}, vendors = {names} }
+-- label = string, mobs = {names}, objs = {names}, vendors = {names}, map = uiMapID }
 local sourceCache, sourceCacheMap = {}, nil
 local function questSources(q)
     local pMap = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
@@ -350,20 +383,27 @@ local function questSources(q)
         for idx, o in ipairs(quest.ObjectiveData) do
             if o.Type == "item" and o.Id and QDB.QueryItemSingle then
                 local name = QDB.QueryItemSingle(o.Id, "name")
-                local mobs = rankedNames(QDB.QueryItemSingle(o.Id, "npcDrops"), "npc", pMap)
-                local objs = rankedNames(QDB.QueryItemSingle(o.Id, "objectDrops"), "object", pMap)
-                local vendors = (#mobs == 0 and #objs == 0) and rankedNames(QDB.QueryItemSingle(o.Id, "vendors"), "npc", pMap) or {}
-                list[#list + 1] = { idx = idx, kind = "item", label = name, mobs = mobs, objs = objs, vendors = vendors }
+                local nDrops = QDB.QueryItemSingle(o.Id, "npcDrops")
+                local oDrops = QDB.QueryItemSingle(o.Id, "objectDrops")
+                local mobs = rankedNames(nDrops, "npc", pMap)
+                local objs = rankedNames(oDrops, "object", pMap)
+                local vDrops = (#mobs == 0 and #objs == 0) and QDB.QueryItemSingle(o.Id, "vendors") or nil
+                local vendors = vDrops and rankedNames(vDrops, "npc", pMap) or {}
+                local map = bestMapForIds(vDrops or nDrops, oDrops, pMap)
+                list[#list + 1] = { idx = idx, kind = "item", label = name, mobs = mobs, objs = objs, vendors = vendors, map = map }
             elseif o.Type == "object" and o.Id then
                 local name = QDB.QueryObjectSingle and QDB.QueryObjectSingle(o.Id, "name")
-                list[#list + 1] = { idx = idx, kind = "object", label = o.Text or name, mobs = {}, objs = name and { name } or {}, vendors = {} }
+                local map = bestMapForIds(nil, { o.Id }, pMap)
+                list[#list + 1] = { idx = idx, kind = "object", label = o.Text or name, mobs = {}, objs = name and { name } or {}, vendors = {}, map = map }
             elseif o.Type == "killcredit" and type(o.IdList) == "table" then
                 local mobs = rankedNames(o.IdList, "npc", pMap)
-                list[#list + 1] = { idx = idx, kind = "killcredit", label = o.Text, mobs = mobs, objs = {}, vendors = {} }
+                local map = bestMapForIds(o.IdList, nil, pMap)
+                list[#list + 1] = { idx = idx, kind = "killcredit", label = o.Text, mobs = mobs, objs = {}, vendors = {}, map = map }
             elseif o.Type == "monster" and o.Id then
                 local npc = QDB:GetNPC(o.Id)
                 local name = npc and npc.name
-                list[#list + 1] = { idx = idx, kind = "monster", label = o.Text or name, mobs = name and { name } or {}, objs = {}, vendors = {} }
+                local map = bestMapForIds({ o.Id }, nil, pMap)
+                list[#list + 1] = { idx = idx, kind = "monster", label = o.Text or name, mobs = name and { name } or {}, objs = {}, vendors = {}, map = map }
             end
         end
         return #list > 0 and list or nil

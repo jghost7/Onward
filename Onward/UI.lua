@@ -994,7 +994,20 @@ local function objectiveContext(o, step)
     local isKillText = low:find(" slain$") ~= nil or low:find(" killed$") ~= nil
     local src = W.QuestieBridge and W.QuestieBridge.ObjectiveSource
         and W.QuestieBridge:ObjectiveSource(step.quest, name, o.type)
-    if isKillText and not (src and src.kind == "killcredit") then return nil end
+    local zoneName
+    if src and src.map then
+        local here = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+        if here and src.map ~= here then
+            local info = C_Map.GetMapInfo and C_Map.GetMapInfo(src.map)
+            if info and info.name and info.name ~= "" then zoneName = info.name end
+        end
+    end
+    local function withZone(text)
+        if not zoneName then return text end
+        if text then return text .. "  ·  " .. zoneName end
+        return "In " .. zoneName
+    end
+    if isKillText and not (src and src.kind == "killcredit") then return withZone(nil) end
     local mobs = src and src.mobs or {}
     local objs = src and src.objs or {}
     local vendors = src and src.vendors or {}
@@ -1013,25 +1026,26 @@ local function objectiveContext(o, step)
         if #matched > 0 then mobs = matched end
     end
     if src and src.kind == "monster" then
-        if #mobs == 1 and low:find(mobs[1]:lower(), 1, true) then return nil end
-        return #mobs > 0 and ("Kill: " .. joinSome(mobs, 3)) or nil
+        if #mobs == 1 and low:find(mobs[1]:lower(), 1, true) then return withZone(nil) end
+        return withZone(#mobs > 0 and ("Kill: " .. joinSome(mobs, 3)) or nil)
     elseif src and src.kind == "object" then
-        if #objs == 0 then return "Click ground object" end
-        if low:find(objs[1]:lower(), 1, true) then return "Click ground object" end
-        return "Click: " .. joinSome(objs, 2)
+        if #objs == 0 then return withZone("Click ground object") end
+        if low:find(objs[1]:lower(), 1, true) then return withZone("Click ground object") end
+        return withZone("Click: " .. joinSome(objs, 2))
     end
     if #objs > 0 and #mobs > 0 then
         local oPart = (objs[1]:lower() == low) and "ground object" or joinSome(objs, 2)
-        return "Loot: " .. oPart .. "  ·  or kill " .. joinSome(mobs, 2)
+        return withZone("Loot: " .. oPart .. "  ·  or kill " .. joinSome(mobs, 2))
     elseif #objs > 0 then
-        if #objs == 1 and objs[1]:lower() == low then return "Loot ground object" end
-        return "Loot: " .. joinSome(objs, 2)
+        if #objs == 1 and objs[1]:lower() == low then return withZone("Loot ground object") end
+        return withZone("Loot: " .. joinSome(objs, 2))
     elseif #mobs > 0 then
-        if #mobs == 1 and low:find(mobs[1]:lower(), 1, true) then return nil end
-        return "Kill: " .. joinSome(mobs, 3)
+        if #mobs == 1 and low:find(mobs[1]:lower(), 1, true) then return withZone(nil) end
+        return withZone("Kill: " .. joinSome(mobs, 3))
     elseif #vendors > 0 then
-        return "Buy from: " .. joinSome(vendors, 2)
+        return withZone("Buy from: " .. joinSome(vendors, 2))
     end
+    return withZone(nil)
 end
 UI.ObjectiveContext = objectiveContext
 

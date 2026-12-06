@@ -3372,6 +3372,91 @@ do
         hyjH and hyjH.steps:find("Shroud of the Winter Wilds", 1, true)
             and hyjA and hyjA.steps:find("Shroud of the Winter Wilds", 1, true))
 
+    -- Multi-zone quest retargeting + out-of-zone objective context (Ledger from Tanaris 4450):
+    -- When Searing Gorge items (1 & 2) are done, retarget off Searing Gorge to Swamp of Sorrows
+    -- (Jarquia, same continent), hide stale Searing Gorge |areas, show zone names on out-of-zone
+    -- objectives, and then retarget to Dustwallow Marsh once Swamp of Sorrows finishes.
+    do
+        local WP, QB = W.Waypoint, W.QuestieBridge
+        local savedSpots, savedSrc = WP.ObjectiveSpots, QB.ObjectiveSource
+        local savedCont, savedPos = MOCK.mapCont, MOCK.pos
+        local savedGetMapInfo = C_Map.GetMapInfo
+        local savedOff1427, savedOff1435, savedOff1445 = MOCK.mapOffset[1427], MOCK.mapOffset[1435], MOCK.mapOffset[1445]
+
+        MOCK.mapCont = { [1427] = 0, [1435] = 0, [1445] = 1 }  -- EK: Searing Gorge, Swamp of Sorrows; Kal: Dustwallow
+        MOCK.mapOffset[1427], MOCK.mapOffset[1435], MOCK.mapOffset[1445] = 0, 2000, 0
+        MOCK.pos = { map = 1427, x = 0.60, y = 0.50 }
+        local names = { [1427] = "Searing Gorge", [1435] = "Swamp of Sorrows", [1445] = "Dustwallow Marsh" }
+        C_Map.GetMapInfo = function(m) return names[m] and { name = names[m] } or savedGetMapInfo(m) end
+
+        WP.ObjectiveSpots = function(q, done)
+            if q == 4450 then
+                local out = {}
+                if not (done and done[1]) then out[#out + 1] = { map = 1427, x = 65.5, y = 62.2, name = "Goodsteel Ledger" } end
+                if not (done and done[2]) then out[#out + 1] = { map = 1427, x = 63.5, y = 50.8, name = "Glassweb Spider" } end
+                if not (done and done[3]) then out[#out + 1] = { map = 1445, x = 54.1, y = 55.9, name = "Damaged Crate" } end
+                if not (done and done[4]) then out[#out + 1] = { map = 1435, x = 93.0, y = 58.0, name = "Jarquia" } end
+                return out
+            end
+            return savedSpots(q, done)
+        end
+        QB.ObjectiveSource = function(_, q, name)
+            if q == 4450 then
+                if name == "Overdue Package" then
+                    return { kind = "item", label = name, mobs = {}, objs = { "Damaged Crate" }, vendors = {}, map = 1445 }
+                elseif name == "Goodsteel's Balanced Flameberge" then
+                    return { kind = "item", label = name, mobs = { "Jarquia" }, objs = {}, vendors = {}, map = 1435 }
+                end
+            end
+            return savedSrc(QB, q, name)
+        end
+
+        W:RegisterGuide{ id = "ledger_multi_test", title = "Searing Gorge (46-52)", levels = { 46, 52 }, faction = "", steps = [[
+complete 4450 |at 1427 62.4,71.0 |areas 63.5,50.8:7;62.4,71.0:6;71.9,16.2:3 |mobs Glassweb Spider@Solid Crystal Leg Shaft
+turnin 4450 |npc Krinkle Goodsteel |at 1446 51.5,28.8
+]]}
+        MOCK.addQuest(4450, "Ledger from Tanaris", {
+            { text = "Goodsteel Ledger: 1/1", finished = true, type = "item" },
+            { text = "Solid Crystal Leg Shaft: 1/1", finished = true, type = "item" },
+            { text = "Overdue Package: 0/1", finished = false, type = "item" },
+            { text = "Goodsteel's Balanced Flameberge: 0/1", finished = false, type = "item" },
+        })
+        MOCK.fire("QUEST_LOG_UPDATE")
+        G:Activate("ledger_multi_test")
+        settle()
+
+        local cur = WP:Current()
+        check("multi-zone retarget: Ledger from Tanaris switches off Searing Gorge to Swamp of Sorrows (Jarquia)",
+            cur and cur.map == 1435 and cur.name == "Jarquia",
+            cur and (tostring(cur.map) .. "/" .. tostring(cur.name)) or "nil")
+        check("multi-zone retarget: stale Searing Gorge |areas hidden once step moves to Swamp of Sorrows",
+            WP:Areas(G:Current()) == nil)
+
+        local step = G:Current()
+        local ctxPkg = UI.ObjectiveContext({ text = "Overdue Package: 0/1", finished = false, type = "item" }, step)
+        local ctxSwd = UI.ObjectiveContext({ text = "Goodsteel's Balanced Flameberge: 0/1", finished = false, type = "item" }, step)
+        check("multi-zone context: appends zone names for out-of-zone objectives",
+            ctxPkg and ctxPkg:find("Dustwallow Marsh", 1, true)
+                and ctxSwd and ctxSwd:find("Swamp of Sorrows", 1, true),
+            tostring(ctxPkg) .. " | " .. tostring(ctxSwd))
+
+        -- Now finish Jarquia (obj 4) in Swamp of Sorrows: WF_UPDATED must automatically retarget to Dustwallow Marsh
+        MOCK.log[4450].objectives[4].finished = true
+        MOCK.fire("QUEST_LOG_UPDATE")
+        settle()
+        local cur2 = WP:Current()
+        local targetMap2 = cur2 and (cur2.dest and cur2.dest.map or cur2.map)
+        check("multi-zone retarget: finishing Swamp of Sorrows auto-retargets to Dustwallow Marsh (1445)",
+            targetMap2 == 1445, tostring(targetMap2))
+
+        MOCK.turnIn(4450)
+        MOCK.done[4450] = nil
+        MOCK.fire("QUEST_LOG_UPDATE")
+        WP.ObjectiveSpots, QB.ObjectiveSource, C_Map.GetMapInfo = savedSpots, savedSrc, savedGetMapInfo
+        MOCK.mapCont, MOCK.pos = savedCont, savedPos
+        MOCK.mapOffset[1427], MOCK.mapOffset[1435], MOCK.mapOffset[1445] = savedOff1427, savedOff1435, savedOff1445
+    end
+
     W.db.groupQuests = savedGroup
     UnitFactionGroup, UnitClass, UnitRace, UnitLevel = savedFaction, savedClass, savedRace, savedLevel
     if UI.picker and UI.picker:IsShown() then UI.picker:Hide() end

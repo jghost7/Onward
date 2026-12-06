@@ -92,9 +92,49 @@ end
 -- closer (30%). Picking one yourself (the panel's area line, /ow area) keeps it until the step
 -- is done: for a camp that's overrun, or one that suits the way you're heading.
 ---------------------------------------------------------------------------
+local function doneSignature(q)
+    local e = W.QuestState and W.QuestState:Get(q)
+    local done, sig = {}, ""
+    for i, o in ipairs(e and e.objectives or {}) do
+        if o.finished then done[i] = true sig = sig .. i .. "," end
+    end
+    return done, sig
+end
+
+-- Multi-zone complete steps (e.g. Ledger from Tanaris: Searing Gorge -> Swamp of Sorrows ->
+-- Dustwallow Marsh): when every objective on the step's baked map is finished and unfinished
+-- spots remain on other maps, retarget to the nearest unfinished spot (preferring the player's
+-- current continent, falling back to another continent so boat/zeppelin advice kicks in).
+local function liveOffMapSpot(step)
+    if not (step and step.verb == "complete" and step.quest and not step.obj and not step.objName) then return end
+    if not (step.at and step.at.map) then return end
+    local done = doneSignature(step.quest)
+    local spots = WP.ObjectiveSpots(step.quest, done)
+    if not (spots and #spots > 0) then return end
+    local stepMap = step.at.map
+    for _, s in ipairs(spots) do
+        if s.map == stepMap then return end
+    end
+    local pc, px, py = T.PlayerWorld()
+    local bestSame, bestSameD, bestAny
+    for _, s in ipairs(spots) do
+        local c, wx, wy = T.World(s.map, s.x, s.y)
+        if c then
+            if not bestAny then bestAny = s end
+            if c == pc then
+                local d = (wx - px) ^ 2 + (wy - py) ^ 2
+                if not bestSame or d < bestSameD then bestSame, bestSameD = s, d end
+            end
+        end
+    end
+    local pick = bestSame or bestAny or spots[1]
+    if pick then return pick.map, pick.x, pick.y, pick.name end
+end
+
 local AREA_SWITCH = 0.7
 local function areaList(step)
     if not (step and step.verb == "complete" and step.areas and step.at and step.at.map) then return end
+    if liveOffMapSpot(step) then return end
     if not step.areaWorld then
         local list = {}
         for i, a in ipairs(step.areas) do
@@ -177,7 +217,7 @@ function WP:Resolve(step)
             local ok, map, x, y = pcall(C_QuestLog.GetNextWaypoint, step.quest)
             if ok and map and x then return map, x * 100, y * 100, nil end
         end
-        local spots = WP.ObjectiveSpots(step.quest)
+        local spots = WP.ObjectiveSpots(step.quest, doneSignature(step.quest))
         if spots then
             local pc, px, py = T.PlayerWorld()
             local best, bestD
@@ -202,7 +242,7 @@ function WP:Resolve(step)
                     local ok, map, x, y = pcall(C_QuestLog.GetNextWaypoint, pre)
                     if ok and map and x then return map, x * 100, y * 100, nil end
                 end
-                local spots = WP.ObjectiveSpots(pre)
+                local spots = WP.ObjectiveSpots(pre, doneSignature(pre))
                 if spots then
                     local pc, px, py = T.PlayerWorld()
                     local best, bestD
@@ -220,6 +260,8 @@ function WP:Resolve(step)
         end
     end
     if step.verb == "complete" then
+        local lm, lx, ly, ln = liveOffMapSpot(step)
+        if lm then return lm, lx, ly, ln end
         local area = pickArea(step)
         if area then return area.map, area.x, area.y, area.name or step.npc end
     end
@@ -237,7 +279,7 @@ function WP:Resolve(step)
     -- a kill/loot step the guide has no place for (its mobs are over a zone border, say): the
     -- nearest place Questie knows the objective can be done
     if step.verb == "complete" and step.quest then
-        local spots = WP.ObjectiveSpots(step.quest)
+        local spots = WP.ObjectiveSpots(step.quest, doneSignature(step.quest))
         if spots then
             local pc, px, py = T.PlayerWorld()
             local best, bestD
@@ -331,7 +373,9 @@ function WP:Update()
     end
 
     if map and x then
-        current = { step = step, map = map, x = x, y = y, name = name, title = title, leg = legKind, pickup = pickup, cross = cross, dest = dest }
+        local dsig
+        if step.quest then local _, sig = doneSignature(step.quest) dsig = sig end
+        current = { step = step, map = map, x = x, y = y, name = name, title = title, leg = legKind, pickup = pickup, cross = cross, dest = dest, doneSig = dsig }
         if old and old.step == step then   -- same step re-resolved (settings, delayed refresh): keep the chosen spot
             current.spots, current.spot, current.spotSig = old.spots, old.spot, old.spotSig
         end
@@ -353,14 +397,6 @@ function WP:Current() return current end
 -- arrow doesn't swing between two equally near camps.
 ---------------------------------------------------------------------------
 local SPOT_SWITCH = 0.7
-local function doneSignature(q)
-    local e = W.QuestState:Get(q)
-    local done, sig = {}, ""
-    for i, o in ipairs(e and e.objectives or {}) do
-        if o.finished then done[i] = true sig = sig .. i .. "," end
-    end
-    return done, sig
-end
 
 local function nearestSpot(c)
     local step = c.step
@@ -394,7 +430,7 @@ local function nearestSpot(c)
                     if o ~= area and o.cont == cont and (o.wx - wx) ^ 2 + (o.wy - wy) ^ 2 < own then here = false break end
                 end
             end
-            if here then c.spots[#c.spots + 1] = { cont = cont, wx = wx, wy = wy, name = s.name } end
+            if here then c.spots[#c.spots + 1] = { map = s.map, x = s.x, y = s.y, cont = cont, wx = wx, wy = wy, name = s.name } end
         end
     end
     if #c.spots == 0 then return end
@@ -527,8 +563,7 @@ function WP:ArrowTarget()
     local spot = nearestSpot(current)
     if spot then
         -- far from every spot, flight advice still applies (to the spot itself)
-        local cx, cy = current.x, current.y
-        local advice = T:Advice(current.map, cx, cy)
+        local advice = T:Advice(spot.map or current.map, spot.x or current.x, spot.y or current.y)
         local hs = hearthFor(spot.cont, spot.wx, spot.wy, label, advice)
         if hs then return hs end
         if advice then
@@ -594,6 +629,12 @@ function WP:ArrowTarget()
 end
 
 W:On("WF_STEP_CHANGED", function() WP:Update() end)
+W:On("WF_UPDATED", function()
+    if current and current.step and current.step.verb == "complete" and current.step.quest then
+        local _, sig = doneSignature(current.step.quest)
+        if current.doneSig ~= sig then WP:Update() end
+    end
+end)
 -- picked up the quest the current step was waiting on: back from its giver to the step itself
 W:On("QUEST_ACCEPTED", function()
     C_Timer.After(0.5, function() if current and current.pickup then WP:Update() end end)
