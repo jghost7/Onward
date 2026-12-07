@@ -16,8 +16,6 @@ turnin 8552 |npc Captain Hecklebury Smotts |at 1434 26.7,73.6  -- The Monogramme
 accept 8553 |npc Captain Hecklebury Smotts |at 1434 26.7,73.6 |lvl 40 |preany 8552 |exclusive 615  -- The Captain's Cutlass (50)
 turnin 8553 |npc Sprogger |at 1434 26.7,73.6  -- The Captain's Cutlass (50)
 accept 8554 |npc Sprogger |at 1434 26.7,73.6 |value mid |group elite |lvl 40 |preany 615,8553 |exclusive 618  -- Facing Negolash (50)
-accept 7810 |at 1434 30.5,47.9 |note Starts from Arena Master |startitem 18706 |value low  -- Arena Master (55)
-turnin 7810 |npc Short John Mithril |at 1434 29.6,47.4 |value low  -- Arena Master (55)
 accept 630 |npc Princess Poobah |at 1434 38.5,80.6 |group elite |lvl 45 |preany 594  -- Message in a Bottle (51)
 complete 630 |at 1434 41.0,83.9 |mobs King Mukla@Shackle Key |group elite  -- Message in a Bottle (51)
 turnin 630 |npc Princess Poobah |at 1434 38.5,80.6 |group elite  -- Message in a Bottle (51)

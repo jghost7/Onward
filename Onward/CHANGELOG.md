@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.9.16
+
+- **Forever objective parsing & `/reload` Questie sync:** Fixed `Waypoint.lua` (`cleanObjectiveName`)
+  to parse both Classic `"Name: 1/1"` and WoW Forever's count-first `"1/1 Name"` objective format,
+  and fixed `QuestieBridge.lua` so `sourceCache` is never poisoned with `false` when Onward renders
+  before QuestieDB finishes loading on `/reload` (`WF_QUESTIE_READY` now re-resolves live multi-zone
+  waypoints automatically).
+- **Bulk 50–60 & broken SoD guide cleanup (110 quests removed across 31 leveling guides):**
+  - Dropped the 7-quest secret *Red Bag Blues* / Sun Shades chain (`84135–84213`), *Cozy Sleeping Bag*
+    secret chain (`79007`, `79008`, `79192`, `79980`, `79974`, `79976`), SoD Hunter/Druid demon rune
+    chain (`81900`, `81917`, `81919`), and SoD Paladin summoned-spirit quest *Oh No Ye Don't!* (`84319`).
+  - Stripped 40-man/20-man raid chains, rep-gated vendor quests, and World PvP objectives leaking
+    into 50–60 leveling guides: AQ40 Scepter of the Shifting Sands & Brood of Nozdormu raid rings
+    (31 quests), Tier 0.5 / Dungeon Set 2 (11 quests), Naxxramas attunement / Tier 3 turn-ins &
+    Revered/Exalted *Mantles of the Dawn* (13 quests), Silithus AQ20 & Cenarion Circle Abyssal
+    Council rep chains (13 quests), Molten Core / Hydraxian Waterlords & Horde Onyxia attunement
+    chains (11 quests), World PvP / *Field of Honor* / *Arena Master* (9 quests), and Forever Mulgore
+    cloth donations & level-60 mount exchanges (5 quests).
+  - Recorded all drops in `tools/quest_fixes.json` and added full-catalog regression tests.
+
 ## 0.9.15
 
 - **Live multi-zone objective retargeting:** Updated `Waypoint.lua` (`liveOffMapSpot`, `areaList`,

@@ -3391,11 +3391,16 @@ do
 
         WP.ObjectiveSpots = function(q, done)
             if q == 4450 then
+                local function fin(i, lbl)
+                    if not done then return false end
+                    if done.byName then return done.byName[lbl:lower()] == true end
+                    return done[i] == true
+                end
                 local out = {}
-                if not (done and done[1]) then out[#out + 1] = { map = 1427, x = 65.5, y = 62.2, name = "Goodsteel Ledger" } end
-                if not (done and done[2]) then out[#out + 1] = { map = 1427, x = 63.5, y = 50.8, name = "Glassweb Spider" } end
-                if not (done and done[3]) then out[#out + 1] = { map = 1445, x = 54.1, y = 55.9, name = "Damaged Crate" } end
-                if not (done and done[4]) then out[#out + 1] = { map = 1435, x = 93.0, y = 58.0, name = "Jarquia" } end
+                if not fin(1, "Goodsteel Ledger") then out[#out + 1] = { map = 1427, x = 65.5, y = 62.2, name = "Goodsteel Ledger" } end
+                if not fin(2, "Solid Crystal Leg Shaft") then out[#out + 1] = { map = 1427, x = 63.5, y = 50.8, name = "Glassweb Spider" } end
+                if not fin(3, "Overdue Package") then out[#out + 1] = { map = 1445, x = 54.1, y = 55.9, name = "Damaged Crate" } end
+                if not fin(4, "Goodsteel's Balanced Flameberge") then out[#out + 1] = { map = 1435, x = 93.0, y = 58.0, name = "Jarquia" } end
                 return out
             end
             return savedSpots(q, done)
@@ -3415,11 +3420,12 @@ do
 complete 4450 |at 1427 62.4,71.0 |areas 63.5,50.8:7;62.4,71.0:6;71.9,16.2:3 |mobs Glassweb Spider@Solid Crystal Leg Shaft
 turnin 4450 |npc Krinkle Goodsteel |at 1446 51.5,28.8
 ]]}
+        -- Use WoW Forever's exact "1/1 Name" count-first objective text format!
         MOCK.addQuest(4450, "Ledger from Tanaris", {
-            { text = "Goodsteel Ledger: 1/1", finished = true, type = "item" },
-            { text = "Solid Crystal Leg Shaft: 1/1", finished = true, type = "item" },
-            { text = "Overdue Package: 0/1", finished = false, type = "item" },
-            { text = "Goodsteel's Balanced Flameberge: 0/1", finished = false, type = "item" },
+            { text = "1/1 Goodsteel Ledger", finished = true, type = "item" },
+            { text = "1/1 Solid Crystal Leg Shaft", finished = true, type = "item" },
+            { text = "0/1 Overdue Package", finished = false, type = "item" },
+            { text = "0/1 Goodsteel's Balanced Flameberge", finished = false, type = "item" },
         })
         MOCK.fire("QUEST_LOG_UPDATE")
         G:Activate("ledger_multi_test")
@@ -3449,12 +3455,71 @@ turnin 4450 |npc Krinkle Goodsteel |at 1446 51.5,28.8
         check("multi-zone retarget: finishing Swamp of Sorrows auto-retargets to Dustwallow Marsh (1445)",
             targetMap2 == 1445, tostring(targetMap2))
 
+        -- Async Questie readiness on /reload: WP:Update before Questie is ready falls back to step.at,
+        -- and WF_QUESTIE_READY immediately re-resolves to Dustwallow Marsh (1445).
+        local questieReady = false
+        local prevSpots = WP.ObjectiveSpots
+        WP.ObjectiveSpots = function(q, done)
+            if not questieReady then return nil end
+            return prevSpots(q, done)
+        end
+        WP:Update()
+        local beforeQ = WP:Current()
+        check("async Questie reload: falls back to Searing Gorge before Questie is ready",
+            beforeQ and beforeQ.map == 1427, beforeQ and tostring(beforeQ.map))
+        questieReady = true
+        W:Fire("WF_QUESTIE_READY")
+        local afterQ = WP:Current()
+        local afterMap = afterQ and (afterQ.dest and afterQ.dest.map or afterQ.map)
+        check("async Questie reload: WF_QUESTIE_READY immediately retargets to Dustwallow Marsh (1445)",
+            afterMap == 1445, tostring(afterMap))
+        WP.ObjectiveSpots = prevSpots
+
         MOCK.turnIn(4450)
         MOCK.done[4450] = nil
         MOCK.fire("QUEST_LOG_UPDATE")
         WP.ObjectiveSpots, QB.ObjectiveSource, C_Map.GetMapInfo = savedSpots, savedSrc, savedGetMapInfo
         MOCK.mapCont, MOCK.pos = savedCont, savedPos
         MOCK.mapOffset[1427], MOCK.mapOffset[1435], MOCK.mapOffset[1445] = savedOff1427, savedOff1435, savedOff1445
+    end
+
+    -- Dropped secret/SoD/raid/endgame/PvP quests stay out of leveling guides
+    do
+        local dropped = {
+            -- Secret Red Bag chain
+            [84135] = true, [84137] = true, [84138] = true, [84146] = true, [84211] = true, [84212] = true, [84213] = true,
+            -- Broken SoD secrets / summoned NPC / missing prereqs
+            [79007] = true, [79008] = true, [79192] = true, [79980] = true, [79974] = true, [79976] = true,
+            [81900] = true, [81917] = true, [81919] = true, [84319] = true,
+            -- AQ40 Scepter & Brood of Nozdormu raid rings
+            [8286] = true, [8599] = true, [8620] = true, [8728] = true, [8735] = true, [8743] = true, [8747] = true,
+            -- Tier 0.5, Naxx attunement/Tier 3, Revered/Exalted Argent Dawn Mantles
+            [8921] = true, [8922] = true, [8923] = true, [8947] = true, [8970] = true,
+            [9121] = true, [9124] = true, [9126] = true, [9131] = true, [9141] = true,
+            [5504] = true, [5507] = true, [5513] = true, [5517] = true, [5521] = true, [5524] = true,
+            -- World PvP / Field of Honor / Arena Master / AQ20 & Cenarion Council rep / MC / Onyxia / donations
+            [96912] = true, [96913] = true, [9415] = true, [9416] = true, [9419] = true, [9422] = true,
+            [9664] = true, [9665] = true, [7810] = true,
+            [8800] = true, [9023] = true, [8331] = true, [8332] = true, [8341] = true, [8352] = true, [9248] = true,
+            [6821] = true, [6822] = true, [6823] = true, [6570] = true, [6582] = true, [6601] = true,
+            [99196] = true, [99197] = true, [99198] = true, [99202] = true, [99217] = true,
+        }
+        local found = nil
+        local checkedGuides = 0
+        for _, def in ipairs(G:All()) do
+            if not def.kind and def.zone and def.steps then
+                checkedGuides = checkedGuides + 1
+                for line in def.steps:gmatch("[^\n]+") do
+                    local verb, qstr = line:match("^(%a+) (%d+)")
+                    if (verb == "accept" or verb == "complete" or verb == "turnin") and dropped[tonumber(qstr)] then
+                        found = def.id .. ":" .. qstr
+                        break
+                    end
+                end
+            end
+            if found then break end
+        end
+        check("dropped secret/SoD/raid/endgame/PvP quests absent from all leveling guides", checkedGuides > 50 and found == nil, tostring(found) .. " (" .. checkedGuides .. ")")
     end
 
     W.db.groupQuests = savedGroup

@@ -2,13 +2,42 @@
   "_about": "Corrections to Questie's Forever quest data, looked up by hand (one quest at a time). preAny: one of these must be turned in first; preAll: all of them; exclusive: mutually exclusive quests (drop the other chain); drop: omit from leveling routes. They are added to what the data already says.",
   "338": {
     "name": "The Green Hills of Stranglethorn",
-    "preAll": [339, 340, 341, 342],
+    "preAll": [
+      339,
+      340,
+      341,
+      342
+    ],
     "why": "Completing Green Hills requires the four bound Chapters rewarded by turning in Chapters I-IV (339-342). Tying them keeps the chain consistent across quest modes and avoids holding 338 in the quest log while gathering pages."
   },
-  "339": { "name": "Chapter I", "preAny": [583], "why": "Offered by Barnil Stonepot after Welcome to the Jungle (583)." },
-  "340": { "name": "Chapter II", "preAny": [583], "why": "Offered by Barnil Stonepot after Welcome to the Jungle (583)." },
-  "341": { "name": "Chapter III", "preAny": [583], "why": "Offered by Barnil Stonepot after Welcome to the Jungle (583)." },
-  "342": { "name": "Chapter IV", "preAny": [583], "why": "Offered by Barnil Stonepot after Welcome to the Jungle (583)." },
+  "339": {
+    "name": "Chapter I",
+    "preAny": [
+      583
+    ],
+    "why": "Offered by Barnil Stonepot after Welcome to the Jungle (583)."
+  },
+  "340": {
+    "name": "Chapter II",
+    "preAny": [
+      583
+    ],
+    "why": "Offered by Barnil Stonepot after Welcome to the Jungle (583)."
+  },
+  "341": {
+    "name": "Chapter III",
+    "preAny": [
+      583
+    ],
+    "why": "Offered by Barnil Stonepot after Welcome to the Jungle (583)."
+  },
+  "342": {
+    "name": "Chapter IV",
+    "preAny": [
+      583
+    ],
+    "why": "Offered by Barnil Stonepot after Welcome to the Jungle (583)."
+  },
   "1367": {
     "name": "Magram Alliance",
     "drop": true,
@@ -19,15 +48,530 @@
     "drop": true,
     "why": "Desolace Magram vs Gelkis centaur tribes are mutually hostile in play; routes follow Gelkis (1382/1368) so you aren't sent back and forth between hostile camps."
   },
+  "5504": {
+    "name": "Mantles of the Dawn",
+    "drop": true,
+    "why": "Argent Dawn Revered shoulder enchant vendor turn-in (un-gated in QuestieDB; NPC does not offer it while leveling)."
+  },
+  "5507": {
+    "name": "Mantles of the Dawn",
+    "drop": true,
+    "why": "Argent Dawn Revered shoulder enchant vendor turn-in (un-gated in QuestieDB; NPC does not offer it while leveling)."
+  },
+  "5513": {
+    "name": "Mantles of the Dawn",
+    "drop": true,
+    "why": "Argent Dawn Revered shoulder enchant vendor turn-in (un-gated in QuestieDB; NPC does not offer it while leveling)."
+  },
+  "5517": {
+    "name": "Chromatic Mantle of the Dawn",
+    "drop": true,
+    "why": "Argent Dawn Exalted shoulder enchant vendor turn-in (un-gated in QuestieDB; NPC does not offer it while leveling)."
+  },
+  "5521": {
+    "name": "Chromatic Mantle of the Dawn",
+    "drop": true,
+    "why": "Argent Dawn Exalted shoulder enchant vendor turn-in (un-gated in QuestieDB; NPC does not offer it while leveling)."
+  },
+  "5524": {
+    "name": "Chromatic Mantle of the Dawn",
+    "drop": true,
+    "why": "Argent Dawn Exalted shoulder enchant vendor turn-in (un-gated in QuestieDB; NPC does not offer it while leveling)."
+  },
+  "6570": {
+    "name": "Emberstrife",
+    "drop": true,
+    "why": "Horde Onyxia 40-man raid attunement chain."
+  },
+  "6582": {
+    "name": "The Test of Skulls, Scryer",
+    "drop": true,
+    "why": "Horde Onyxia 40-man raid attunement chain."
+  },
+  "6583": {
+    "name": "The Test of Skulls, Somnus",
+    "drop": true,
+    "why": "Horde Onyxia 40-man raid attunement chain."
+  },
+  "6584": {
+    "name": "The Test of Skulls, Chronalis",
+    "drop": true,
+    "why": "Horde Onyxia 40-man raid attunement chain."
+  },
+  "6585": {
+    "name": "The Test of Skulls, Axtroz",
+    "drop": true,
+    "why": "Horde Onyxia 40-man raid attunement chain."
+  },
+  "6601": {
+    "name": "Ascension...",
+    "drop": true,
+    "why": "Horde Onyxia 40-man raid attunement chain."
+  },
+  "6821": {
+    "name": "Eye of the Emberseer",
+    "drop": true,
+    "why": "Molten Core / Hydraxian Waterlords 40-man raid chain (UBRS)."
+  },
+  "6822": {
+    "name": "The Molten Core",
+    "drop": true,
+    "why": "Molten Core / Hydraxian Waterlords 40-man raid chain."
+  },
+  "6823": {
+    "name": "Agent of Hydraxis",
+    "drop": true,
+    "why": "Molten Core / Hydraxian Waterlords 40-man raid chain (requires Honored Hydraxian Waterlords)."
+  },
+  "6824": {
+    "name": "Hands of the Enemy",
+    "drop": true,
+    "why": "Molten Core / Hydraxian Waterlords 40-man raid chain."
+  },
+  "7486": {
+    "name": "A Hero's Reward",
+    "drop": true,
+    "why": "Molten Core / Hydraxian Waterlords 40-man raid chain."
+  },
+  "7810": {
+    "name": "Arena Master",
+    "drop": true,
+    "why": "Gurubashi Arena World PvP chest trinket turn-in; not a leveling quest."
+  },
+  "8286": {
+    "name": "What Tomorrow Brings",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8301": {
+    "name": "The Path of the Righteous",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain (200 Silithid Carapace Fragments)."
+  },
+  "8303": {
+    "name": "Anachronos",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8305": {
+    "name": "Long Forgotten Memories",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8318": {
+    "name": "Secret Communication",
+    "drop": true,
+    "why": "Cenarion Circle endgame Encrypted Twilight Text rep turn-in."
+  },
+  "8331": {
+    "name": "Aurel Goldleaf",
+    "drop": true,
+    "why": "Cenarion Circle Abyssal Council endgame rep chain (un-gated rep prereq in QuestieDB)."
+  },
+  "8332": {
+    "name": "Dukes of the Council",
+    "drop": true,
+    "why": "Cenarion Circle Abyssal Council endgame rep chain (requires Honored Cenarion Circle + raid boss summon)."
+  },
+  "8341": {
+    "name": "Lords of the Council",
+    "drop": true,
+    "why": "Cenarion Circle Abyssal Council endgame rep chain (requires Revered Cenarion Circle + raid boss summon)."
+  },
+  "8343": {
+    "name": "Goldleaf's Discovery",
+    "drop": true,
+    "why": "Cenarion Circle Abyssal Council endgame rep chain (un-gated rep prereq in QuestieDB)."
+  },
+  "8348": {
+    "name": "Signet of the Dukes",
+    "drop": true,
+    "why": "Cenarion Circle Abyssal Council endgame rep chain."
+  },
+  "8349": {
+    "name": "Bor Wildmane",
+    "drop": true,
+    "why": "Cenarion Circle Abyssal Council endgame rep chain."
+  },
+  "8351": {
+    "name": "Bor Wishes to Speak",
+    "drop": true,
+    "why": "Cenarion Circle Abyssal Council endgame rep chain."
+  },
+  "8352": {
+    "name": "Scepter of the Council",
+    "drop": true,
+    "why": "Cenarion Circle Abyssal Council endgame rep chain."
+  },
+  "8361": {
+    "name": "Abyssal Contacts",
+    "drop": true,
+    "why": "Cenarion Circle Abyssal Council endgame rep chain (un-gated rep prereq in QuestieDB)."
+  },
+  "8519": {
+    "name": "A Pawn on the Eternal Board",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8555": {
+    "name": "The Charge of the Dragonflights",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8575": {
+    "name": "Azuregos's Magical Ledger",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8576": {
+    "name": "Translating the Ledger",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8577": {
+    "name": "Stewvul, Ex-B.F.F.",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8584": {
+    "name": "Never Ask Me About My Business",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8585": {
+    "name": "The Isle of Dread!",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8586": {
+    "name": "Dirge's Kickin' Chimaerok Chops",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8587": {
+    "name": "Return to Narain",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8597": {
+    "name": "Draconic for Dummies",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8598": {
+    "name": "rAnS0m",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8599": {
+    "name": "Love Song for Narain",
+    "drop": true,
+    "why": "AQ40 Scepter chain (missing prereq in QuestieDB; Meridith the Mermaiden does not offer it without the Blue Scepter chain)."
+  },
+  "8606": {
+    "name": "Decoy!",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8620": {
+    "name": "The Only Prescription",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain (Onyxia / Ragnaros)."
+  },
+  "8728": {
+    "name": "The Good News and The Bad News",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain (20 Arcanite Bars)."
+  },
+  "8729": {
+    "name": "The Wrath of Neptulon",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8735": {
+    "name": "The Nightmare's Corruption",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8736": {
+    "name": "The Nightmare Manifests",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8741": {
+    "name": "The Champion Returns",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8742": {
+    "name": "The Might of Kalimdor",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8743": {
+    "name": "Bang a Gong!",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8745": {
+    "name": "Treasure of the Timeless One",
+    "drop": true,
+    "why": "AQ40 Scepter of the Shifting Sands 40-man raid chain."
+  },
+  "8747": {
+    "name": "The Path of the Protector",
+    "drop": true,
+    "why": "AQ40 Brood of Nozdormu raid ring rep upgrade (un-gated in QuestieDB; requires Neutral Brood of Nozdormu)."
+  },
+  "8748": {
+    "name": "The Path of the Protector",
+    "drop": true,
+    "why": "AQ40 Brood of Nozdormu raid ring rep upgrade (Friendly)."
+  },
+  "8749": {
+    "name": "The Path of the Protector",
+    "drop": true,
+    "why": "AQ40 Brood of Nozdormu raid ring rep upgrade (Honored)."
+  },
+  "8750": {
+    "name": "The Path of the Protector",
+    "drop": true,
+    "why": "AQ40 Brood of Nozdormu raid ring rep upgrade (Revered)."
+  },
+  "8751": {
+    "name": "The Protector of Kalimdor",
+    "drop": true,
+    "why": "AQ40 Brood of Nozdormu raid ring rep upgrade (Exalted)."
+  },
+  "8800": {
+    "name": "Cenarion Battlegear",
+    "drop": true,
+    "why": "AQ20 20-man raid set turn-in (un-gated in QuestieDB; not a leveling quest)."
+  },
+  "8921": {
+    "name": "The Ectoplasmic Distiller",
+    "drop": true,
+    "why": "Tier 0.5 (Dungeon Set 2) level-60 endgame upgrade chain."
+  },
+  "8922": {
+    "name": "A Supernatural Device",
+    "drop": true,
+    "why": "Tier 0.5 (Dungeon Set 2) level-60 endgame upgrade chain."
+  },
+  "8923": {
+    "name": "A Supernatural Device",
+    "drop": true,
+    "why": "Tier 0.5 (Dungeon Set 2) level-60 endgame upgrade chain."
+  },
+  "8924": {
+    "name": "Hunting for Ectoplasm",
+    "drop": true,
+    "why": "Tier 0.5 (Dungeon Set 2) level-60 endgame upgrade chain."
+  },
+  "8925": {
+    "name": "A Portable Power Source",
+    "drop": true,
+    "why": "Tier 0.5 (Dungeon Set 2) level-60 endgame upgrade chain."
+  },
+  "8928": {
+    "name": "A Shifty Merchant",
+    "drop": true,
+    "why": "Tier 0.5 (Dungeon Set 2) level-60 endgame upgrade chain."
+  },
+  "8929": {
+    "name": "In Search of Anthion",
+    "drop": true,
+    "why": "Tier 0.5 (Dungeon Set 2) level-60 endgame upgrade chain."
+  },
+  "8930": {
+    "name": "In Search of Anthion",
+    "drop": true,
+    "why": "Tier 0.5 (Dungeon Set 2) level-60 endgame upgrade chain."
+  },
+  "8946": {
+    "name": "Proof of Life",
+    "drop": true,
+    "why": "Tier 0.5 (Dungeon Set 2) level-60 endgame upgrade chain."
+  },
+  "8947": {
+    "name": "Anthion's Strange Request",
+    "drop": true,
+    "why": "Tier 0.5 (Dungeon Set 2) level-60 endgame upgrade chain (20 Enchanted Leather)."
+  },
+  "8970": {
+    "name": "I See Alcaz Island In Your Future...",
+    "drop": true,
+    "why": "Tier 0.5 (Dungeon Set 2) level-60 endgame upgrade chain."
+  },
+  "9023": {
+    "name": "The Perfect Poison",
+    "drop": true,
+    "why": "ZG/AQ20 20-man raid quest; not a leveling quest."
+  },
+  "9121": {
+    "name": "The Dread Citadel - Naxxramas",
+    "drop": true,
+    "why": "Naxxramas 40-man raid attunement (requires Honored Argent Dawn and raid materials)."
+  },
+  "9124": {
+    "name": "Cryptstalker Armor Doesn't Make Itself...",
+    "drop": true,
+    "why": "Naxxramas Tier 3 raid armor turn-in (un-gated in QuestieDB; not a leveling quest)."
+  },
+  "9126": {
+    "name": "Bonescythe Digs",
+    "drop": true,
+    "why": "Naxxramas Tier 3 raid armor turn-in (un-gated in QuestieDB; not a leveling quest)."
+  },
+  "9128": {
+    "name": "The Elemental Equation",
+    "drop": true,
+    "why": "Naxxramas Tier 3 raid armor turn-in (un-gated in QuestieDB; not a leveling quest)."
+  },
+  "9131": {
+    "name": "Binding the Dreadnaught",
+    "drop": true,
+    "why": "Naxxramas Tier 3 raid armor turn-in (un-gated in QuestieDB; not a leveling quest)."
+  },
+  "9136": {
+    "name": "Savage Flora",
+    "drop": true,
+    "why": "Naxxramas Tier 3 raid armor turn-in (un-gated in QuestieDB; not a leveling quest)."
+  },
+  "9141": {
+    "name": "They Call Me \"The Rooster\"",
+    "drop": true,
+    "why": "Naxxramas Tier 3 raid armor turn-in (un-gated in QuestieDB; not a leveling quest)."
+  },
+  "9248": {
+    "name": "A Humble Offering",
+    "drop": true,
+    "why": "Cenarion Circle Abyssal Council endgame rep chain (requires Cenarion Circle rep)."
+  },
+  "9415": {
+    "name": "Report to Marshal Bluewall",
+    "drop": true,
+    "why": "Silithus World PvP silithyst objective breadcrumb; not a leveling quest."
+  },
+  "9416": {
+    "name": "Report to General Kirika",
+    "drop": true,
+    "why": "Silithus World PvP silithyst objective breadcrumb; not a leveling quest."
+  },
+  "9419": {
+    "name": "Scouring the Desert",
+    "drop": true,
+    "why": "Silithus World PvP silithyst objective; not a leveling quest."
+  },
+  "9422": {
+    "name": "Scouring the Desert",
+    "drop": true,
+    "why": "Silithus World PvP silithyst objective; not a leveling quest."
+  },
+  "9664": {
+    "name": "Establishing New Outposts",
+    "drop": true,
+    "why": "Eastern Plaguelands World PvP tower-capture objective; not a leveling quest."
+  },
+  "9665": {
+    "name": "Bolstering Our Defenses",
+    "drop": true,
+    "why": "Eastern Plaguelands World PvP tower-capture objective; not a leveling quest."
+  },
+  "79007": {
+    "name": "... and that note you found",
+    "drop": true,
+    "why": "SoD Cozy Sleeping Bag secret chain (sends lvl 22 Horde to Westfall); not a zone leveling quest."
+  },
+  "79008": {
+    "name": "... and that note you found",
+    "drop": true,
+    "why": "SoD Cozy Sleeping Bag secret chain (sends lvl 22 Alliance to Southern Barrens); not a zone leveling quest."
+  },
+  "79192": {
+    "name": "Stepping Stones",
+    "drop": true,
+    "why": "SoD Cozy Sleeping Bag secret chain (see 79007/79008)."
+  },
   "79953": {
     "name": "A Ludite's Guide to Caring for Your Demonic Pet",
     "drop": true,
     "why": "Mage Librarian (Owen Thadd / Garion Wendell) spell-note book quest missing zoneOrSort=-284 in QuestieDB; not a general Swamp of Sorrows leveling quest."
   },
+  "79974": {
+    "name": "Wet Job",
+    "drop": true,
+    "why": "SoD Cozy Sleeping Bag secret chain (see 79007/79008)."
+  },
+  "79976": {
+    "name": "This Must Be The Place",
+    "drop": true,
+    "why": "SoD Cozy Sleeping Bag secret chain (prereq 79975 Eagle's Fist is not in leveling guides)."
+  },
+  "79980": {
+    "name": "Scramble",
+    "drop": true,
+    "why": "SoD Cozy Sleeping Bag secret chain (see 79007/79008)."
+  },
+  "81900": {
+    "name": "The Burning Beast",
+    "drop": true,
+    "why": "SoD Hunter/Druid rune chain (missing class restriction in QuestieDB; Searing Gorge cave object routed inside Badlands)."
+  },
+  "81917": {
+    "name": "Chains That Bind",
+    "drop": true,
+    "why": "SoD Hunter/Druid rune chain (see 81900; missing class restriction in QuestieDB)."
+  },
+  "81919": {
+    "name": "Brought to Heel",
+    "drop": true,
+    "why": "SoD Hunter/Druid rune chain (see 81900; missing prereq 81917 in QuestieDB)."
+  },
   "81951": {
     "name": "The Liminal and the Arcane",
     "drop": true,
     "why": "Mage Librarian (Owen Thadd / Garion Wendell) spell-note book quest missing zoneOrSort=-284 and finishedBy in QuestieDB; Owen Thadd does not offer it as a general Feralas leveling quest."
+  },
+  "84135": {
+    "name": "Beach Bot",
+    "drop": true,
+    "why": "Secret Red Bag / Sun Shades chain (84135->84137->84138->84146->84211->84212->84213): missing prerequisites and wrong WARRIOR class tags in QuestieDB; optional cross-continent Easter egg, not a zone leveling quest."
+  },
+  "84137": {
+    "name": "Mechanical Romance",
+    "drop": true,
+    "why": "Secret Red Bag chain (see 84135); requires swimming past Tanaris fatigue line to offshore rig."
+  },
+  "84138": {
+    "name": "Frosty Favors",
+    "drop": true,
+    "why": "Secret Red Bag chain (see 84135)."
+  },
+  "84146": {
+    "name": "Red Bag Blues",
+    "drop": true,
+    "why": "Secret Red Bag chain (see 84135); Nami in Everlook does not offer it without finishing 84135->84137->84138 first."
+  },
+  "84211": {
+    "name": "Poacher's Den",
+    "drop": true,
+    "why": "Secret Red Bag chain (see 84135)."
+  },
+  "84212": {
+    "name": "Bookin' it Back",
+    "drop": true,
+    "why": "Secret Red Bag chain (see 84135); Nami in Everlook does not offer it without finishing 84211 first."
+  },
+  "84213": {
+    "name": "Rift Away",
+    "drop": true,
+    "why": "Secret Red Bag chain (see 84135)."
+  },
+  "84319": {
+    "name": "Oh No Ye Don't!",
+    "drop": true,
+    "why": "SoD Paladin rune chain: Orthas is a summoned spirit requiring Orthas' Favorite Gold Tooth and missing prereq 'Oi!'."
   },
   "90487": {
     "name": "Ancient Allies",
@@ -69,14 +613,11 @@
     "drop": true,
     "why": "Mount Hyjal intro breadcrumb from Winterspring: not a prerequisite for any Mount Hyjal quest, and sends level 55 players through Darkwhisper Gorge's level 60 elites for a one-off turn-in."
   },
-  "97319": {
-    "name": "A Cousin Abroad",
-    "drop": true,
-    "why": "Mount Hyjal intro breadcrumb from Western Plaguelands (Horde counterpart of 92842): not a prerequisite for any Mount Hyjal quest, and sends level 55 players through Darkwhisper Gorge's level 60 elites for a one-off turn-in."
-  },
   "95183": {
     "name": "Step One: Rock",
-    "preAny": [95420],
+    "preAny": [
+      95420
+    ],
     "why": "Riverglades, Horde: Gorgegut and Hamur don't offer it until Land of Giants (95420) is done, which opens the Bolder'ok ogre quests. Questie lists no prerequisite. Source: player reports on Wowhead's quest page and Onward users, 2026-11-17. Not confirmed in game by us."
   },
   "95568": {
@@ -94,14 +635,54 @@
     "minLevel": 54,
     "why": "Ketharas Mount Hyjal quest missing requiredLevel in QuestieDB."
   },
+  "96912": {
+    "name": "Field of Honor: Week 1",
+    "drop": true,
+    "why": "Forever level-60 PvP weekly event quest; not a Tanaris leveling quest."
+  },
+  "96913": {
+    "name": "Field of Honor: Week 2",
+    "drop": true,
+    "why": "Forever level-60 PvP weekly event quest (missing requiredLevel in QuestieDB); not a Tanaris leveling quest."
+  },
   "96930": {
     "name": "The Capricious Corvid",
     "minLevel": 55,
     "why": "Ketharas Mount Hyjal quest (level 58) missing requiredLevel in QuestieDB."
   },
+  "97319": {
+    "name": "A Cousin Abroad",
+    "drop": true,
+    "why": "Mount Hyjal intro breadcrumb from Western Plaguelands (Horde counterpart of 92842): not a prerequisite for any Mount Hyjal quest, and sends level 55 players through Darkwhisper Gorge's level 60 elites for a one-off turn-in."
+  },
   "98426": {
     "name": "REUSEME",
     "drop": true,
     "why": "Unimplemented placeholder quest with no giver, turn-in, or objectives."
+  },
+  "99196": {
+    "name": "A Donation of Wool",
+    "drop": true,
+    "why": "Forever cloth-donation reputation quest; not a leveling quest."
+  },
+  "99197": {
+    "name": "A Donation of Silk",
+    "drop": true,
+    "why": "Forever cloth-donation reputation quest; not a leveling quest."
+  },
+  "99198": {
+    "name": "A Donation of Mageweave",
+    "drop": true,
+    "why": "Forever cloth-donation reputation quest; not a leveling quest."
+  },
+  "99202": {
+    "name": "Swift as the Wind",
+    "drop": true,
+    "why": "Level-60 riding/mount vendor quest; not a leveling quest."
+  },
+  "99217": {
+    "name": "An Epic Ride",
+    "drop": true,
+    "why": "Level-60 Tauren epic mount exchange; not a leveling quest."
   }
 }

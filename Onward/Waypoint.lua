@@ -92,12 +92,28 @@ end
 -- closer (30%). Picking one yourself (the panel's area line, /ow area) keeps it until the step
 -- is done: for a camp that's overrun, or one that suits the way you're heading.
 ---------------------------------------------------------------------------
+local function cleanObjectiveName(text)
+    if type(text) ~= "string" then return nil end
+    local nm = text:match("^(.-)%s*:%s*%d+%s*/%s*%d+")
+        or text:match("^%s*%d+%s*/%s*%d+%s+(.+)$")
+        or text:match("^(.-)%s+slain%s*:")
+        or text
+    nm = nm:gsub("%s*%([^)]*%)%s*$", ""):gsub(":%s*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    return nm ~= "" and nm or nil
+end
+
 local function doneSignature(q)
     local e = W.QuestState and W.QuestState:Get(q)
-    local done, sig = {}, ""
+    local done, byName, sig = {}, {}, ""
     for i, o in ipairs(e and e.objectives or {}) do
-        if o.finished then done[i] = true sig = sig .. i .. "," end
+        if o.finished then
+            done[i] = true
+            sig = sig .. i .. ","
+            local nm = cleanObjectiveName(o.text)
+            if nm then byName[nm:lower()] = true end
+        end
     end
+    done.byName = byName
     return done, sig
 end
 
@@ -375,7 +391,8 @@ function WP:Update()
     if map and x then
         local dsig
         if step.quest then local _, sig = doneSignature(step.quest) dsig = sig end
-        current = { step = step, map = map, x = x, y = y, name = name, title = title, leg = legKind, pickup = pickup, cross = cross, dest = dest, doneSig = dsig }
+        local qReady = QB and QB.IsReady and QB:IsReady() or false
+        current = { step = step, map = map, x = x, y = y, name = name, title = title, leg = legKind, pickup = pickup, cross = cross, dest = dest, doneSig = dsig, questieReady = qReady }
         if old and old.step == step then   -- same step re-resolved (settings, delayed refresh): keep the chosen spot
             current.spots, current.spot, current.spotSig = old.spots, old.spot, old.spotSig
         end
@@ -629,10 +646,12 @@ function WP:ArrowTarget()
 end
 
 W:On("WF_STEP_CHANGED", function() WP:Update() end)
+W:On("WF_QUESTIE_READY", function() WP:Update() end)
 W:On("WF_UPDATED", function()
     if current and current.step and current.step.verb == "complete" and current.step.quest then
         local _, sig = doneSignature(current.step.quest)
-        if current.doneSig ~= sig then WP:Update() end
+        local qReady = QB and QB.IsReady and QB:IsReady() or false
+        if current.doneSig ~= sig or current.questieReady ~= qReady then WP:Update() end
     end
 end)
 -- picked up the quest the current step was waiting on: back from its giver to the step itself

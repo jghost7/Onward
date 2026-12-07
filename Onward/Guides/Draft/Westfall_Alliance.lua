@@ -94,7 +94,6 @@ complete 152 |obj Murloc Coastrunner |at 1436 47.4,9.4 |mobs Murloc Coastrunner 
 complete 139 |item 1361  -- Captain Sander's Hidden Treasure (16)
 turnin 139 |npc Old Jug |at 1436 40.6,17.0  -- Captain Sander's Hidden Treasure (16)
 accept 140 |npc Old Jug |at 1436 40.6,17.0 |lvl 10 |preany 139  -- Captain Sander's Hidden Treasure (16)
-accept 79008 |npc Burned-Out Remains |at 1436 37.4,50.7 |lvl 14  -- ... and that note you found (22)
 complete 152 |obj Murloc Warrior |at 1436 25.0,48.9 |areas 28.4,33.0:16;25.0,48.9:9 |mobs Murloc Warrior |value low  -- The Coast Isn't Clear (19)
 complete 152 |obj Murloc Oracle |at 1436 27.0,55.3 |areas 27.0,55.3:12;27.1,72.7:11 |mobs Murloc Oracle |value low  -- The Coast Isn't Clear (19)
 complete 104 |at 1436 29.3,76.0 |mobs Old Murk-Eye@Scale of Old Murk-Eye  -- The Coastal Menace (20)
@@ -105,7 +104,6 @@ complete 155 |at 1436 42.5,71.5  -- The Defias Brotherhood (18)
 turnin 155 |npc Gryan Stoutmantle |at 1436 56.3,47.5  -- The Defias Brotherhood (18)
 complete 140 |item 1362  -- Captain Sander's Hidden Treasure (16)
 turnin 140 |npc Locked Chest |at 1436 26.0,16.9  -- Captain Sander's Hidden Treasure (16)
-complete 79008  -- ... and that note you found (22)
 turnin 6281 |npc Osric Strang |at 1453 77.2,61.0 |race Human  -- Continue to Stormwind (10)
 accept 6261 |npc Osric Strang |at 1453 77.2,61.0 |race Human |lvl 10 |preany 6281  -- Dungar Longdrink (10)
 turnin 6261 |npc Dungar Longdrink |at 1453 71.3,72.2 |race Human  -- Dungar Longdrink (10)
@@ -124,7 +122,6 @@ complete 92749 |at 1436 57.8,51.5 |mobs Stormwind Crier |need 4358:10:Rough Dyna
 turnin 92749 |npc Sprite Jumpsprocket |at 1453 61.9,30.6 |value mid  -- A Dynamite Plan (16)
 accept 92752 |npc Sprite Jumpsprocket |at 1453 61.9,30.6 |value mid |lvl 9 |pre 92749,92751  -- Explosive Consultation (16)
 turnin 92752 |npc Alba Fairmoon |at 1436 52.5,53.0 |value mid  -- Explosive Consultation (16)
-turnin 79008 |npc Burned-Out Remains |at 1413 46.4,73.9  -- ... and that note you found (22)
 ]]}
 
 -- Not routed (far above the zone's level range, or no reachable path):

@@ -18,11 +18,9 @@ accept 1088 |npc Braelyn Firehand |at 1442 45.9,60.4 |lvl 20 |preany 1087  -- Or
 complete 6283 |at 1442 30.8,61.9 |mobs Bloodfury Ripper@Bloodfury Ripper's Remains |group elite  -- Bloodfury Bloodline (26)
 accept 1058 |npc Witch Doctor Jin'Zil |at 1442 74.5,97.9 |value mid |lvl 20  -- Jin'Zil's Forest Magic (26)
 turnin 6283 |npc Maggran Earthbinder |at 1442 47.2,61.2 |group elite  -- Bloodfury Bloodline (26)
-accept 79974 |npc Mound of Dirt |at 1442 39.6,49.8 |lvl 14 |preany 79980  -- Wet Job (32)
 complete 5881 |at 1442 39.9,9.9 |item 16189 |mobs Great Courser  -- Calling in the Reserves (28)
 complete 1058 |at 1442 38.2,15.4 |mobs Antlered Courser@Courser Eye;Sap Beast@Stonetalon Sap;Twilight Runner@Twilight Whisker;Great Courser@Courser Eye |value mid  -- Jin'Zil's Forest Magic (26)
 turnin 1058 |npc Witch Doctor Jin'Zil |at 1442 74.5,97.9 |value mid  -- Jin'Zil's Forest Magic (26)
-complete 79974  -- Wet Job (32)
 accept 97538 |npc Tah Winterhoof |at 1456 54.1,47.0 |value low |lvl 20  -- Pigments for Paints (26)
 accept 1095 |npc Sputtervalve |at 1413 63.0,37.2 |lvl 16 |preany 1094  -- Further Instructions (27)
 turnin 1095 |npc Ziz Fizziks |at 1442 59.0,62.6  -- Further Instructions (27)
@@ -38,7 +36,6 @@ accept 1089 |npc Braelyn Firehand |at 1442 45.9,60.4 |group elite |lvl 20 |prean
 complete 1089 |at 1442 29.9,15.4 |pick 5687 |note First get Gatekeeper's Key at Gatekeeper's Hold |group elite  -- The Den (29)
 complete 1089 |at 1442 28.0,13.8 |group elite  -- The Den (29)
 turnin 1089 |npc Talon Den Hoard |at 1442 26.6,10.9 |group elite  -- The Den (29)
-turnin 79974 |npc Carved Figurine |at 1432 49.4,12.9  -- Wet Job (32)
 ]]}
 
 -- Not routed (far above the zone's level range, or no reachable path):

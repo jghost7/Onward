@@ -10,6 +10,7 @@ W.QuestieBridge = QB
 
 local ready = false
 local QDB, ZoneDB, Comms
+local sourceCache, sourceCacheMap = {}, nil
 
 local function import(name)
     local ok, mod = pcall(QuestieLoader.ImportModule, QuestieLoader, name)
@@ -20,7 +21,10 @@ local function setup()
     if not (Questie and Questie.API and QuestieLoader) then return end
     QDB, ZoneDB, Comms = import("QuestieDB"), import("ZoneDB"), import("QuestieComms")
     ready = true
+    wipe(sourceCache)
+    sourceCacheMap = nil
     W.Debug("Questie bridge ready")
+    W:Fire("WF_QUESTIE_READY")
     W:RequestRefresh()
 end
 
@@ -166,9 +170,29 @@ function QB:ObjectiveSpots(q, done)
         local function obj(id)
             add(QDB.QueryObjectSingle(id, "spawns"), QDB.QueryObjectSingle(id, "name"))
         end
+        local function isDone(i, o)
+            if not done then return false end
+            if done.byName then
+                local lbl
+                if o.Type == "item" and o.Id and QDB.QueryItemSingle then
+                    lbl = QDB.QueryItemSingle(o.Id, "name")
+                elseif o.Type == "object" and o.Id then
+                    lbl = o.Text or (QDB.QueryObjectSingle and QDB.QueryObjectSingle(o.Id, "name"))
+                elseif o.Type == "monster" and o.Id then
+                    local n = QDB:GetNPC(o.Id)
+                    lbl = o.Text or (n and n.name)
+                elseif o.Type == "killcredit" then
+                    lbl = o.Text
+                end
+                if type(lbl) == "string" and lbl ~= "" then
+                    return done.byName[lbl:lower()] == true
+                end
+            end
+            return done[i] == true
+        end
         if type(quest.ObjectiveData) == "table" then
             for i, o in ipairs(quest.ObjectiveData) do
-                if not (done and done[i]) then
+                if not isDone(i, o) then
                     if o.Type == "monster" and o.Id then npc(o.Id)
                     elseif o.Type == "object" and o.Id then obj(o.Id)
                     elseif o.Type == "item" and o.Id and QDB.QueryItemSingle then
@@ -367,8 +391,8 @@ end
 
 -- Per-objective source info for a quest: { kind = "item"|"object"|"killcredit"|"monster",
 -- label = string, mobs = {names}, objs = {names}, vendors = {names}, map = uiMapID }
-local sourceCache, sourceCacheMap = {}, nil
 local function questSources(q)
+    if not ready then return nil end
     local pMap = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
     if pMap ~= sourceCacheMap then
         wipe(sourceCache)
