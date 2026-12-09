@@ -578,6 +578,14 @@
     "minLevel": 54,
     "why": "Ketharas Mount Hyjal quest missing requiredLevel in QuestieDB."
   },
+  "91697": {
+    "name": "Meet the Elders",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
   "91877": {
     "name": "Demon Hunter's Hunter",
     "drop": true,
@@ -613,12 +621,122 @@
     "drop": true,
     "why": "Mount Hyjal intro breadcrumb from Winterspring: not a prerequisite for any Mount Hyjal quest, and sends level 55 players through Darkwhisper Gorge's level 60 elites for a one-off turn-in."
   },
+  "93825": {
+    "name": "Barkbound Blessings",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
+  "93826": {
+    "name": "Deal Dread to Deadwood",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
+  "93827": {
+    "name": "Windswept Wards",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
+  "93828": {
+    "name": "Herbs of the Hollow",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
+  "93830": {
+    "name": "Water of Hyjal",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
+  "93831": {
+    "name": "Sweetpaw Jam",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
+  "93832": {
+    "name": "Shatter the Stonewatchers",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
+  "93833": {
+    "name": "Wicked Wisdom",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
+  "93834": {
+    "name": "Burrow Beetles",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
+  "94504": {
+    "name": "Barkskin Beginnings",
+    "minRep": [
+      2747,
+      0
+    ],
+    "preAny": [
+      92111
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
+  "95107": {
+    "name": "Deeproar Down",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
+  "95108": {
+    "name": "Mystic Mix",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
+  },
   "95183": {
     "name": "Step One: Rock",
     "preAny": [
       95420
     ],
     "why": "Riverglades, Horde: Gorgegut and Hamur don't offer it until Land of Giants (95420) is done, which opens the Bolder'ok ogre quests. Questie lists no prerequisite. Source: player reports on Wowhead's quest page and Onward users, 2026-11-17. Not confirmed in game by us."
+  },
+  "95273": {
+    "name": "Water of Hyjal",
+    "minRep": [
+      2747,
+      0
+    ],
+    "preAny": [
+      93830
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
   },
   "95568": {
     "name": "Seeds for a New Season",
@@ -629,6 +747,14 @@
     "name": "Hope for Hatchlings",
     "minLevel": 54,
     "why": "Ketharas Mount Hyjal quest missing requiredLevel in QuestieDB (follow-up 93759 requires level 54)."
+  },
+  "96666": {
+    "name": "Burrow Bonding",
+    "minRep": [
+      2747,
+      0
+    ],
+    "why": "Barkskin Burrow (faction 2747) starts Hostile in Mount Hyjal; NPCs inside the burrow require Neutral reputation (via Balance Through Strength / Beads for Brerufa)."
   },
   "96796": {
     "name": "Woods Workshop",

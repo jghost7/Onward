@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.9.17
+
+- **Reputation-gated quest support (`|rep`, live QuestieDB lookup, warnings & skip controls):**
+  - Added `|rep <factionId>:<minRep>[:<name>]` parsing in `Guide.lua` plus live `QuestieBridge:RequiredRep`
+    lookup against QuestieDB's `requiredMinRep` / `requiredMaxRep` and client reputation APIs.
+  - Quests whose reputation standing you haven't reached yet are held while open quests remain,
+    automatically unlock on `UPDATE_FACTION`, and surface a warning + one-click `skip` / `skip all`
+    (right-click to skip all locked quests for that faction) bar on the card.
+  - Added **Options → Questing → Reputation-gated quests** (`Warn` / `Skip`) in `Core.lua` and `Options.lua`.
+- **NPC-not-offering-quest safety net (`Auto.lua`, `UI.lua`):** When you talk to the current
+  `accept` step's NPC (`GOSSIP_SHOW` / `QUEST_GREETING`) and the expected quest isn't offered,
+  the card immediately surfaces `<NPC> isn't offering this · skip` (left-click skips with Undo,
+  right-click leaves for Later).
+- **Mount Hyjal Barkskin Burrow & rep-gated guide updates:**
+  - Tagged the 15 inside-the-burrow Barkskin Burrow (`2747`) quests in `MountHyjal_Horde.lua` and
+    `MountHyjal_Alliance.lua`, fixed `95273` (*Water of Hyjal* elite, `|preany 93830`) and `94504`
+    (*Barkskin Beginnings*, `|preany 92111`), and moved Mount Hyjal Horde's Darkwhisper Gorge entry
+    note onto *Balance Through Strength* (`93952`).
+  - Tagged Timbermaw Hold (`576`), Gelkis/Magram Centaur (`92`/`93`), and Bloodsail Buccaneers (`87`)
+    rep-gated quests across Desolace, Felwood, Shen'dralas, and Stranglethorn Vale, and updated
+    `tools/questiedb.py`, `tools/draft_guide.py`, and `tools/quest_fixes.json`.
+- **Questie `v12.18.0` bridge fixes:** Fixed lowercase `quest.extraObjectives` fallback in
+  `QuestieBridge.lua` and 64-bit arithmetic Skyborne (`2^32`/`2^33`) race checks in
+  `QB:ItemRelatedQuests`.
+
 ## 0.9.16
 
 - **Forever objective parsing & `/reload` Questie sync:** Fixed `Waypoint.lua` (`cleanObjectiveName`)

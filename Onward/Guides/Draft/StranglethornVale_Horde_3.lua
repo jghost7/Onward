@@ -21,7 +21,7 @@ complete 630 |at 1434 41.0,83.9 |mobs King Mukla@Shackle Key |group elite  -- Me
 turnin 630 |npc Princess Poobah |at 1434 38.5,80.6 |group elite  -- Message in a Bottle (51)
 complete 8554 |at 1434 32.5,81.6 |mobs Negolash@Smotts' Cutlass |value mid |group elite  -- Facing Negolash (50)
 turnin 8554 |npc Captain Hecklebury Smotts |at 1434 26.7,73.6 |value mid |group elite  -- Facing Negolash (50)
-accept 9272 |npc Fleet Master Firallon |at 1434 30.6,90.6 |lvl 49  -- Dressing the Part (55)
+accept 9272 |npc Fleet Master Firallon |at 1434 30.6,90.6 |lvl 49 |rep 87:0:Bloodsail Buccaneers  -- Dressing the Part (55)
 turnin 9272 |npc Fleet Master Firallon |at 1434 30.6,90.6  -- Dressing the Part (55)
 complete 580 |at 1425 77.4,70.3  -- Whiskey Slim's Lost Grog (50)
 turnin 580 |npc Whiskey Slim |at 1434 27.1,77.5  -- Whiskey Slim's Lost Grog (50)

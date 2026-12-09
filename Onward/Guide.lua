@@ -173,8 +173,14 @@ local function parseLine(line, lineNo, guideId, guideKind)
     step.npc = opts.npc
     step.note = opts.note
     -- what the game asks before it offers the quest (accept steps): |lvl n, |pre a,b (all turned
-    -- in), |preany a,b (one of them)
+    -- in), |preany a,b (one of them), |rep factionId:minRep[:name]
     step.lvl = tonumber(opts.lvl)
+    if opts.rep and opts.rep ~= "" then
+        local fid, minV, rname = opts.rep:match("^(%d+):(-?%d+):?(.*)$")
+        if fid and minV then
+            step.rep = { faction = tonumber(fid), min = tonumber(minV), name = (rname ~= "" and rname or nil) }
+        end
+    end
     -- |loose: nowhere to send you for this quest (it starts from a drop nobody has placed, or a
     -- giver the data has no spot for). |startitem <id>: the item it starts from.
     step.loose = opts.loose ~= nil
@@ -522,9 +528,107 @@ function G:IsLater(step)
     return step.quest and step.verb ~= "turnin" and laterSet()[step.quest] ~= nil and not QS:IsDone(step.quest) or false
 end
 
--- An accept the game won't offer yet: you're under the quest's level, or a quest it follows
--- isn't turned in. Returns the reason for the panel, its kind ("level" | "pre") and, for
--- "pre", the quest to do first; or nil.
+-- Fallback display names for common reputation-gated factions (used when the client hasn't
+-- discovered the faction yet or in offline tests).
+local REP_FACTIONS = {
+    [59]   = "Thorium Brotherhood",
+    [72]   = "Stormwind",
+    [87]   = "Bloodsail Buccaneers",
+    [92]   = "Gelkis Clan Centaur",
+    [93]   = "Magram Clan Centaur",
+    [529]  = "Argent Dawn",
+    [576]  = "Timbermaw Hold",
+    [589]  = "Wintersaber Trainers",
+    [609]  = "Cenarion Circle",
+    [910]  = "Brood of Nozdormu",
+    [2747] = "Barkskin Burrow",
+}
+-- Factions that start below Neutral (matches Questie's factionsStartingBelowNeutral + Barkskin Burrow).
+local HOSTILE_FACTIONS = {
+    [87] = true, [576] = true, [910] = true, [2747] = true,
+}
+
+local function repStandingLabel(v)
+    if v >= 42000 then return "Exalted"
+    elseif v >= 21000 then return "Revered"
+    elseif v >= 9000 then return "Honored"
+    elseif v >= 3000 then return "Friendly"
+    elseif v >= 0 then return "Neutral"
+    elseif v >= -3000 then return "Unfriendly"
+    elseif v >= -6000 then return "Hostile"
+    else return "Hated" end
+end
+
+local function playerFactionRep(factionId)
+    if C_Reputation and C_Reputation.GetFactionDataByID then
+        local d = C_Reputation.GetFactionDataByID(factionId)
+        if d then
+            local val = d.currentStanding
+            if val == nil and d.reaction then
+                local map = { -36000, -6000, -3000, 0, 3000, 9000, 21000, 42000 }
+                val = map[d.reaction]
+            end
+            return d.name, val
+        end
+    end
+    if GetFactionInfoByID then
+        local name, _, standingId, _, _, barValue = GetFactionInfoByID(factionId)
+        if name then
+            if barValue == nil and standingId then
+                local map = { -36000, -6000, -3000, 0, 3000, 9000, 21000, 42000 }
+                barValue = map[standingId]
+            end
+            return name, barValue
+        end
+    end
+    if GetNumFactions and GetFactionInfo then
+        for i = 1, GetNumFactions() do
+            local name, _, standingId, _, _, barValue, _, _, _, _, _, _, _, fid = GetFactionInfo(i)
+            if fid == factionId then
+                if barValue == nil and standingId then
+                    local map = { -36000, -6000, -3000, 0, 3000, 9000, 21000, 42000 }
+                    barValue = map[standingId]
+                end
+                return name, barValue
+            end
+        end
+    end
+    return nil, nil
+end
+
+-- Reputation status for an accept step, combining explicit |rep tags and QuestieDB's requiredMinRep.
+-- Returns { met, faction, name, need, needLabel, max, maxLabel, have, haveLabel, discovered } or nil.
+function G:RepStatus(step)
+    if not step or step.verb ~= "accept" then return nil end
+    local req = step.rep
+    if not req and step.quest and W.QuestieBridge and W.QuestieBridge.RequiredRep then
+        req = W.QuestieBridge:RequiredRep(step.quest)
+    end
+    if not req or not req.faction then return nil end
+    local fid = req.faction
+    local name, cur = playerFactionRep(fid)
+    local discovered = cur ~= nil
+    if cur == nil then
+        cur = HOSTILE_FACTIONS[fid] and -36000 or 0
+    end
+    local met = (req.min == nil or cur >= req.min) and (req.max == nil or cur < req.max)
+    return {
+        met = met,
+        faction = fid,
+        name = name or req.name or REP_FACTIONS[fid] or ("faction " .. fid),
+        need = req.min,
+        needLabel = req.min and repStandingLabel(req.min) or nil,
+        max = req.max,
+        maxLabel = req.max and repStandingLabel(req.max) or nil,
+        have = cur,
+        haveLabel = repStandingLabel(cur),
+        discovered = discovered,
+    }
+end
+
+-- An accept the game won't offer yet: you're under the quest's level, a quest it follows isn't
+-- turned in, or you haven't reached the required reputation standing.
+-- Returns the reason for the panel, its kind ("loose" | "level" | "pre" | "rep") and extra detail.
 -- The step is passed over and comes back by itself once it's on offer.
 function G:HeldReason(step)
     if step.verb ~= "accept" then return end
@@ -543,14 +647,23 @@ function G:HeldReason(step)
         end
     end
     if step.preAny then
+        local anyDone = false
         for _, p in ipairs(step.preAny) do
-            if QS:IsDone(p) then return end
+            if QS:IsDone(p) then anyDone = true break end
         end
-        local p = step.preAny[1]
-        for _, alt in ipairs(step.preAny) do          -- the one this guide covers, if any
-            if active and active.acceptOf[alt] then p = alt break end
+        if not anyDone then
+            local p = step.preAny[1]
+            for _, alt in ipairs(step.preAny) do          -- the one this guide covers, if any
+                if active and active.acceptOf[alt] then p = alt break end
+            end
+            return ("after %s"):format(QS:Title(p) or ("quest " .. p)), "pre", p
         end
-        return ("after %s"):format(QS:Title(p) or ("quest " .. p)), "pre", p
+    end
+    local rep = G:RepStatus(step)
+    if rep and not rep.met then
+        local why = rep.needLabel and ("needs %s with %s"):format(rep.needLabel, rep.name)
+            or ("reputation limit with %s"):format(rep.name)
+        return why, "rep", rep
     end
 end
 
@@ -637,7 +750,11 @@ end
 -- out: you skipped that one.
 local wall = false
 local function wallOpens(kind, pre)
-    return wall and (kind == "level" or (kind == "pre" and not (active and active.acceptOf[pre])))
+    if not wall then return false end
+    if kind == "level" then return true end
+    if kind == "pre" then return not (active and active.acceptOf[pre]) end
+    if kind == "rep" then return not W.db or W.db.repQuests ~= "hide" end
+    return false
 end
 
 local isOpen
@@ -735,7 +852,7 @@ function G:Report(note)
     local map = C_Map.GetBestMapForUnit("player")
     local p = map and C_Map.GetPlayerMapPosition(map, "player")
     add("Position: map %s %s", tostring(map), p and p.x and ("%.1f, %.1f"):format(p.x * 100, p.y * 100) or "?")
-    add("Settings: quests %s, group quests %s", tostring(W.db.questMode), tostring(W.db.groupQuests))
+    add("Settings: quests %s, group quests %s, rep quests %s", tostring(W.db.questMode), tostring(W.db.groupQuests), tostring(W.db.repQuests))
     if not active then add("No guide active") return table.concat(out, "\n") end
     add("Guide: %s (%s), step %d of %d", tostring(active.title), tostring(active.id), cursor, #active.steps)
     local function state(s)
@@ -1557,6 +1674,33 @@ function G:RestoreAllSkipped()
     W:Fire("WF_UPDATED")
 end
 
+-- Skip every unfinished accept step in the active guide that requires reputation with `factionId`
+-- that the player hasn't reached yet. Returns the count skipped.
+function G:SkipRepFaction(factionId)
+    if not active or not factionId then return 0 end
+    local s = skippedSet()
+    local n, fname = 0, nil
+    for _, st in ipairs(active.steps) do
+        if st.verb == "accept" and not G:IsComplete(st) and not s[key(st)] then
+            local rep = G:RepStatus(st)
+            if rep and not rep.met and rep.faction == factionId then
+                s[key(st)] = true
+                forced[st] = nil
+                n = n + 1
+                fname = fname or rep.name
+            end
+        end
+    end
+    if n > 0 then
+        W.Print(("Skipped %d %s reputation %s (un-skip anytime from the Skipped list)."):format(
+            n, fname or ("faction " .. factionId), n == 1 and "quest" or "quests"))
+        advance(true)
+        W:Fire("WF_STEP_CHANGED", active.steps[cursor])
+        W:Fire("WF_UPDATED")
+    end
+    return n
+end
+
 function G:MarkReached(step)
     reached[step] = true
     forced[step] = nil
@@ -1609,6 +1753,7 @@ W:On("WF_QUEST_STATE", function(_, q, state)
 end)
 
 W:On("PLAYER_LEVEL_UP", function() G:ClearSuggestion() W:RequestRefresh() end)
+W:On("UPDATE_FACTION", function() W:RequestRefresh() end)
 -- an item that starts a quest landed in your bags: its accept step can come up
 W:On("BAG_UPDATE_DELAYED", function()
     -- start items and items to bring both depend on what's in your bags

@@ -726,6 +726,11 @@ class Zone:
         is_drop_start, drop_mobs = self.start_item_mobs(q)
         excl = list(dict.fromkeys([p for p in lua_list(db.quest(q, "exclusiveTo")) if p]
                                   + quest_fixes().get(q, {}).get("exclusive", [])))
+        min_rep = quest_fixes().get(q, {}).get("minRep") or db.quest(q, "requiredMinRep")
+        if isinstance(min_rep, (list, tuple)) and len(min_rep) >= 2 and min_rep[0]:
+            min_rep = (int(min_rep[0]), int(min_rep[1]))
+        else:
+            min_rep = None
         return {
             "classes": bits_to_tokens(classes, CLASS_BITS) if classes != ALL_CLASSES else [],
             # only worth a filter when narrower than the whole faction (e.g. dwarf+gnome start zone)
@@ -733,6 +738,7 @@ class Zone:
             "id": q, "name": s(db.quest(q, "name")) or f"quest {q}",
             "level": db.quest(q, "questLevel") or 0,
             "minLevel": quest_fixes().get(q, {}).get("minLevel") or db.quest(q, "requiredLevel") or 0,
+            "minRep": min_rep,
             "start": start, "startItem": item, "startItemId": self.start_item(q),
             "startIsDrop": is_drop_start, "startMobs": drop_mobs, "finish": fin,
             "obj": obj, "objGuess": guess, "objFar": None if obj else (far_spot or self.far_objective(q)),
@@ -1935,6 +1941,10 @@ def gate_tags(zone, q):
             excl.append(x)
     if excl:
         out += " |exclusive " + ",".join(str(x) for x in excl)
+    if q.get("minRep"):
+        fid, val = q["minRep"]
+        if val > 0 or fid in (87, 576, 910, 2747):
+            out += f" |rep {fid}:{val}"
     return out
 
 

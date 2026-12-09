@@ -96,6 +96,15 @@ end
 W:On("QUEST_ACCEPTED", function(_, a, b)
     local q = (type(b) == "number") and b or a
     markRecent(recentAccept, q)
+    if A.unavailableQuest and A.unavailableQuest.quest == q then
+        A.unavailableQuest = nil
+    end
+end)
+
+W:On("WF_STEP_CHANGED", function(_, step)
+    if A.unavailableQuest and (not step or step.quest ~= A.unavailableQuest.quest) then
+        A.unavailableQuest = nil
+    end
 end)
 
 W:On("QUEST_TURNED_IN", function(_, q)
@@ -357,42 +366,81 @@ W:On("WF_INIT", function()
     end
 end)
 
+-- Detect when you talk to the current accept step's NPC and they aren't offering that quest
+-- (missing prerequisite, reputation, or phase in QuestieDB), so the card surfaces a skip prompt.
+local function flagIfUnavailable(offeredIds, offeredTitles, hasGossip)
+    local G, QS = W.Guide, W.QuestState
+    local cur = G and G:Current()
+    if not (cur and cur.verb == "accept" and cur.quest and cur.npc) then return end
+    local npcName = UnitName and W.Safe(UnitName("npc"))
+    if type(npcName) ~= "string" or npcName:lower() ~= cur.npc:lower() then return end
+    if isRecent(recentAccept, cur.quest) or (QS and (QS:IsOnQuest(cur.quest) or QS:IsDone(cur.quest))) then return end
+    local title = QS and QS:Title(cur.quest)
+    if offeredIds[cur.quest] or (title and offeredTitles[title]) then
+        if A.unavailableQuest and A.unavailableQuest.quest == cur.quest then
+            A.unavailableQuest = nil
+            W:Fire("WF_UPDATED")
+        end
+        return
+    end
+    A.unavailableQuest = { quest = cur.quest, npc = cur.npc, hasGossip = hasGossip and true or false }
+    W:Fire("WF_UPDATED")
+end
+
 -- Modern gossip window (most NPCs)
 W:On("GOSSIP_SHOW", function()
     A:ClearRewardHighlight()
-    if paused() then return end
-    if W.db.autoTurnIn then
-        for _, info in ipairs(C_GossipInfo.GetActiveQuests() or {}) do
-            if info.isComplete and info.questID and not isRecent(recentTurnIn, info.questID) then
-                C_GossipInfo.SelectActiveQuest(info.questID)
+    local avail = (C_GossipInfo and C_GossipInfo.GetAvailableQuests and C_GossipInfo.GetAvailableQuests()) or {}
+    local offeredIds, offeredTitles = {}, {}
+    for _, info in ipairs(avail) do
+        if info.questID and info.questID > 0 then offeredIds[info.questID] = true end
+        if info.title and info.title ~= "" then offeredTitles[info.title] = true end
+    end
+    if not paused() then
+        if W.db.autoTurnIn then
+            for _, info in ipairs((C_GossipInfo and C_GossipInfo.GetActiveQuests and C_GossipInfo.GetActiveQuests()) or {}) do
+                if info.isComplete and info.questID and not isRecent(recentTurnIn, info.questID) then
+                    C_GossipInfo.SelectActiveQuest(info.questID)
+                    return
+                end
+            end
+        end
+        for _, info in ipairs(avail) do
+            if wantAccept(info.questID, true) then
+                C_GossipInfo.SelectAvailableQuest(info.questID)
                 return
             end
         end
     end
-    for _, info in ipairs(C_GossipInfo.GetAvailableQuests() or {}) do
-        if wantAccept(info.questID, true) then
-            C_GossipInfo.SelectAvailableQuest(info.questID)
-            return
-        end
-    end
+    local opts = C_GossipInfo and C_GossipInfo.GetOptions and C_GossipInfo.GetOptions()
+    flagIfUnavailable(offeredIds, offeredTitles, opts and #opts > 0)
 end)
 
 -- Old-style quest greeting (NPCs that offer several quests without gossip)
 W:On("QUEST_GREETING", function()
     A:ClearRewardHighlight()
-    if paused() then return end
-    if W.db.autoTurnIn then
-        for i = 1, (GetNumActiveQuests() or 0) do
-            local _, isComplete = GetActiveTitle(i)
-            local q = GetActiveQuestID and GetActiveQuestID(i)
-            if isComplete and not isRecent(recentTurnIn, q) then SelectActiveQuest(i) return end
-        end
-    end
-    for i = 1, (GetNumAvailableQuests() or 0) do
+    local nAvail = (GetNumAvailableQuests and GetNumAvailableQuests()) or 0
+    local offeredIds, offeredTitles = {}, {}
+    local availIds = {}
+    for i = 1, nAvail do
         local q = GetAvailableQuestInfo and select(5, GetAvailableQuestInfo(i))
-        if (not q or q == 0) and GetAvailableTitle then
-            q = findQuestByTitle(GetAvailableTitle(i))
-        end
-        if wantAccept(q, true) then SelectAvailableQuest(i) return end
+        local t = GetAvailableTitle and GetAvailableTitle(i)
+        if (not q or q == 0) and t then q = findQuestByTitle(t) end
+        availIds[i] = q
+        if q and q > 0 then offeredIds[q] = true end
+        if t and t ~= "" then offeredTitles[t] = true end
     end
+    if not paused() then
+        if W.db.autoTurnIn then
+            for i = 1, ((GetNumActiveQuests and GetNumActiveQuests()) or 0) do
+                local _, isComplete = GetActiveTitle(i)
+                local q = GetActiveQuestID and GetActiveQuestID(i)
+                if isComplete and not isRecent(recentTurnIn, q) then SelectActiveQuest(i) return end
+            end
+        end
+        for i = 1, nAvail do
+            if wantAccept(availIds[i], true) then SelectAvailableQuest(i) return end
+        end
+    end
+    flagIfUnavailable(offeredIds, offeredTitles, false)
 end)

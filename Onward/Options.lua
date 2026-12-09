@@ -432,6 +432,10 @@ choice(1, "groupQuests", "Elite and dungeon quests", {
     { value = "show", label = "Show", tip = "Keep them in the guides, marked \"Elite\" or \"Dungeon\" on the panel." },
     { value = "hide", label = "Hide", tip = "Leave them out, with any follow-ups that need them, for solo play." },
 }, nil, function() W.Guide:Reload() end)
+choice(1, "repQuests", "Reputation-gated quests", {
+    { value = "warn", label = "Warn", tip = "Pass over quests whose reputation standing you haven't reached yet, and warn with a skip button if you land on one." },
+    { value = "hide", label = "Skip", tip = "Skip quests whose reputation requirement you haven't reached yet; they unlock automatically once you earn the standing." },
+}, nil, function() W.Guide:Reload() end)
 section(1, "Quest Automation")
 check(1, "autoAccept", "Auto-accept guide quests", "Accept the quests the active guide picks up. Hold Shift at an NPC to pause.")
 check(1, "autoAcceptAll", "Auto-accept every quest", "Accept any quest offered, guide or not.")

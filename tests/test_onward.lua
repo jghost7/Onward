@@ -3522,6 +3522,119 @@ turnin 4450 |npc Krinkle Goodsteel |at 1446 51.5,28.8
         check("dropped secret/SoD/raid/endgame/PvP quests absent from all leveling guides", checkedGuides > 50 and found == nil, tostring(found) .. " (" .. checkedGuides .. ")")
     end
 
+    -- Reputation-gated quests: pass over while locked, warn + skip single/all at wall, unlock on UPDATE_FACTION,
+    -- hide when repQuests="hide", and live QuestieBridge RequiredRep / extraObjectives / Skyborne race checks
+    do
+        local savedRepMode = W.db.repQuests
+        local savedGetFac = GetFactionInfoByID
+        local savedC_Rep = C_Reputation
+        local savedReqRep = W.QuestieBridge.RequiredRep
+        local facRep = {}
+        C_Reputation = nil
+        GetFactionInfoByID = function(fid)
+            local v = facRep[fid]
+            if v ~= nil then return "Barkskin Burrow", "", 4, 0, 3000, v end
+        end
+
+        W:RegisterGuide{ id = "rep_test", title = "Rep Test (56-60)", levels = { 56, 60 }, faction = "", steps = [[
+accept 99501 |npc Fennar Mossmane |at 2482 20.2,78.0 |rep 2747:0:Barkskin Burrow
+complete 99501
+turnin 99501 |npc Fennar Mossmane |at 2482 20.2,78.0
+accept 99502 |npc Elder Mistpaw |at 2482 21.8,79.0 |rep 2747:0:Barkskin Burrow
+turnin 99502 |npc Elder Mistpaw |at 2482 21.8,79.0
+accept 99503 |npc Brerufa |at 2482 20.6,71.7
+turnin 99503 |npc Brerufa |at 2482 20.6,71.7
+]]}
+        W.db.repQuests = "warn"
+        G:Activate("rep_test") settle()
+        check("rep gate: passes over Hostile Barkskin quests while open quests exist",
+            G:Current() and G:Current().quest == 99503, G:Current() and tostring(G:Current().quest))
+
+        -- Finish the open quest so only rep-locked quests remain -> wall opens in warn mode with UI.repBtn
+        MOCK.done[99503] = true MOCK.fire("QUEST_LOG_UPDATE") settle()
+        local wallStep = G:Current()
+        local why, kind
+        if wallStep then why, kind = G:HeldReason(wallStep) end
+        check("rep gate: warn mode surfaces rep-locked quest at the wall with reason",
+            wallStep and wallStep.quest == 99501 and kind == "rep" and why:find("Neutral", 1, true) and why:find("Barkskin Burrow", 1, true),
+            tostring(wallStep and wallStep.quest) .. " / " .. tostring(why))
+        W.UI:Render()
+        check("rep gate: card shows rep warning and skip button",
+            UI.repBtn:IsShown() and UI.repBtn.text:GetText():find("Needs Neutral", 1, true),
+            UI.repBtn.text:GetText())
+
+        -- Hide mode suppresses rep-locked quests even at the wall
+        W.db.repQuests = "hide"
+        G:Reload() settle()
+        check("rep gate: hide mode skips rep-locked quests completely", G:Current() == nil, G:Current() and tostring(G:Current().quest))
+
+        -- Back to warn mode: right-click on UI.repBtn skips all Barkskin Burrow rep-locked quests
+        W.db.repQuests = "warn"
+        G:Reload() settle()
+        W.UI:Render()
+        UI.repBtn:GetScript("OnClick")(UI.repBtn, "RightButton") settle()
+        check("rep gate: right-click skip all skips every rep-locked quest for that faction",
+            G:Current() == nil, G:Current() and tostring(G:Current().quest))
+
+        -- Restore skipped and earn Neutral (0) with Barkskin Burrow -> UPDATE_FACTION unlocks 99501 without warning
+        G:RestoreAllSkipped() settle()
+        facRep[2747] = 0
+        MOCK.fire("UPDATE_FACTION") settle()
+        W.UI:Render()
+        check("rep gate: reaching Neutral unlocks quest on UPDATE_FACTION and hides rep warning",
+            G:Current() and G:Current().quest == 99501 and G:HeldReason(G:Current()) == nil and not UI.repBtn:IsShown(),
+            G:Current() and tostring(G:Current().quest))
+
+        -- Live QuestieBridge:RequiredRep fallback without static |rep tag
+        facRep[576] = nil -- Timbermaw Hold starts Hostile
+        W.QuestieBridge.RequiredRep = function(_, q)
+            if q == 99504 then return { faction = 576, min = 3000 } end
+        end
+        local dynStep = { verb = "accept", quest = 99504 }
+        local dWhy, dKind = G:HeldReason(dynStep)
+        check("rep gate: live QuestieBridge:RequiredRep holds Timbermaw Friendly quest",
+            dKind == "rep" and dWhy:find("Friendly", 1, true) and dWhy:find("Timbermaw Hold", 1, true), tostring(dWhy))
+
+        -- Mount Hyjal Horde starts on Balance Through Strength (93952) while Barkskin Burrow is Hostile
+        facRep[2747] = nil
+        UnitFactionGroup = function() return "Horde" end
+        UnitLevel = function() return 57 end
+        G:Activate("mount-hyjal-h") settle()
+        check("Mount Hyjal Horde: starts on Balance Through Strength (93952) while Barkskin Burrow is Hostile",
+            G:Current() and G:Current().quest == 93952, G:Current() and tostring(G:Current().quest))
+
+        -- NPC-not-offering-quest safety net: talking to step.npc when they don't offer step.quest flags UI.repBtn
+        do
+            local savedUnitName = UnitName
+            local savedAvail = C_GossipInfo.GetAvailableQuests
+            local savedActive = C_GossipInfo.GetActiveQuests
+            W:RegisterGuide{ id = "npc_unavail_test", title = "Unavail Test (56-60)", levels = { 56, 60 }, faction = "", steps = [[
+accept 90865 |npc Eluneth |at 2482 18.8,62.0
+turnin 90865 |npc Eluneth |at 2482 18.8,62.0
+accept 92100 |npc Veteran of the Third War |at 2482 20.4,59.2
+]]}
+            G:Activate("npc_unavail_test") settle()
+            UnitName = function(u) return u == "npc" and "Eluneth" or savedUnitName(u) end
+            C_GossipInfo.GetAvailableQuests = function() return {} end
+            C_GossipInfo.GetActiveQuests = function() return {} end
+            MOCK.fire("GOSSIP_SHOW") settle()
+            W.UI:Render()
+            check("NPC-not-offering safety net: flags Eluneth when Eyes of the Watchers isn't offered",
+                W.Auto.unavailableQuest and W.Auto.unavailableQuest.quest == 90865
+                    and UI.repBtn:IsShown() and UI.repBtn.text:GetText():find("Eluneth isn't offering this", 1, true),
+                UI.repBtn.text:GetText())
+            UI.repBtn:GetScript("OnClick")(UI.repBtn, "LeftButton") settle()
+            check("NPC-not-offering safety net: left-click skips to the next open quest",
+                G:Current() and G:Current().quest == 92100 and W.Auto.unavailableQuest == nil,
+                G:Current() and tostring(G:Current().quest))
+            UnitName, C_GossipInfo.GetAvailableQuests, C_GossipInfo.GetActiveQuests = savedUnitName, savedAvail, savedActive
+        end
+
+        MOCK.done[99503] = nil
+        W.db.repQuests = savedRepMode
+        GetFactionInfoByID, C_Reputation, W.QuestieBridge.RequiredRep = savedGetFac, savedC_Rep, savedReqRep
+    end
+
     W.db.groupQuests = savedGroup
     UnitFactionGroup, UnitClass, UnitRace, UnitLevel = savedFaction, savedClass, savedRace, savedLevel
     if UI.picker and UI.picker:IsShown() then UI.picker:Hide() end

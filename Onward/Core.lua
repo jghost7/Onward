@@ -10,6 +10,7 @@ local DEFAULTS = {
     -- questing
     questMode = "efficient", -- all | efficient (skip clear time sinks) | fastest (best XP/hour)
     groupQuests = "show",    -- show | hide: elite, dungeon and group-only quests (marked on the panel when shown)
+    repQuests = "warn",      -- warn | hide: quests requiring reputation standing you haven't reached yet
     autoAccept = true,       -- accept quests the active guide asks for
     autoAcceptAll = false,   -- accept every quest offered, guide or not
     autoTurnIn = true,       -- turn in quests that are ready (single reward only)

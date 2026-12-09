@@ -18,6 +18,7 @@ QUEST = {"name": 1, "startedBy": 2, "finishedBy": 3, "requiredLevel": 4, "questL
          "requiredRaces": 6, "requiredClasses": 7, "objectivesText": 8, "triggerEnd": 9,
          "objectives": 10, "sourceItemId": 11, "preQuestGroup": 12, "preQuestSingle": 13,
          "childQuests": 14, "inGroupWith": 15, "exclusiveTo": 16, "zoneOrSort": 17, "requiredSkill": 18,
+         "requiredMinRep": 19, "requiredMaxRep": 20,
          "nextQuestInChain": 22, "questFlags": 23, "specialFlags": 24, "parentQuest": 25,
          "breadcrumbForQuestId": 27, "breadcrumbs": 28, "extraObjectives": 29,
          "requiredMaxLevel": 32}

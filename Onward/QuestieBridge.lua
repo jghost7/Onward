@@ -206,8 +206,9 @@ function QB:ObjectiveSpots(q, done)
         end
         -- Fallback for quests whose action site lives in Questie's extraObjectives (e.g. Corrupted
         -- Sabers' corrupted moonwell, where ObjectiveData is empty and TriggerEnd is the turn-in NPC).
-        if #out == 0 and type(quest.ExtraObjectives) == "table" then
-            for _, e in ipairs(quest.ExtraObjectives) do
+        local extras = quest.extraObjectives or quest.ExtraObjectives
+        if #out == 0 and type(extras) == "table" then
+            for _, e in ipairs(extras) do
                 if type(e) == "table" then
                     local label = type(e[3]) == "string" and e[3] or nil
                     if type(e[1]) == "table" then add(e[1], label) end
@@ -285,25 +286,52 @@ end
 
 -- Quest IDs Questie knows are linked to this item (startQuest + relatedQuests) for the player's
 -- faction (or neutral), used as a live cross-check before offering an item for bag cleanup.
+-- Uses arithmetic for bits >= 32 because Forever's Skyborne races sit at 2^32 and 2^33.
+local SKYBORNE_ALLIANCE = 4294967296 -- 2^32
+local SKYBORNE_HORDE    = 8589934592 -- 2^33
+local function raceMatchesFaction(races, fac)
+    if not races or races == 0 then return true end
+    local classicBit = fac == "Horde" and 178 or 77
+    local skyBit = fac == "Horde" and SKYBORNE_HORDE or SKYBORNE_ALLIANCE
+    if (races % (2 * skyBit)) >= skyBit then return true end
+    local low = races % 4294967296
+    return bit32 == nil or bit32.band(low, classicBit) ~= 0
+end
+
 function QB:ItemRelatedQuests(itemId)
     return call(function()
         if not QDB.QueryItemSingle then return end
         local out, seen = {}, {}
-        local fac = UnitFactionGroup and UnitFactionGroup("player")
-        local bit = fac == "Horde" and 178 or 77
+        local fac = (W.PlayerFaction and W.PlayerFaction()) or (UnitFactionGroup and UnitFactionGroup("player"))
         local function add(q)
             if not q or q == 0 or seen[q] then return end
             seen[q] = true
             local quest = QDB.GetQuest(q)
             local races = quest and quest.requiredRaces
             -- include neutral quests and quests matching player's faction (conservative: unknown races included)
-            if not races or races == 0 or bit32 == nil or bit32.band(races, bit) ~= 0 then
+            if raceMatchesFaction(races, fac) then
                 out[#out + 1] = q
             end
         end
         add(QDB.QueryItemSingle(itemId, "startQuest"))
         for _, q in pairs(QDB.QueryItemSingle(itemId, "relatedQuests") or {}) do add(q) end
         return #out > 0 and out or nil
+    end)
+end
+
+-- Minimum / maximum reputation required by QuestieDB for quest `q`:
+-- returns { faction = factionId, min = minRepValue, max = maxRepValue } or nil.
+function QB:RequiredRep(q)
+    return call(function()
+        if not QDB.QueryQuestSingle then return end
+        local minRep = QDB.QueryQuestSingle(q, "requiredMinRep")
+        local maxRep = QDB.QueryQuestSingle(q, "requiredMaxRep")
+        if type(minRep) == "table" and minRep[1] and minRep[2] ~= nil then
+            local maxVal = (type(maxRep) == "table" and maxRep[1] == minRep[1]) and maxRep[2] or nil
+            return { faction = minRep[1], min = minRep[2], max = maxVal }
+        elseif type(maxRep) == "table" and maxRep[1] and maxRep[2] ~= nil then
+            return { faction = maxRep[1], max = maxRep[2] }
+        end
     end)
 end
 

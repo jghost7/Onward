@@ -385,6 +385,65 @@ end)
 areaBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 UI.areaBtn = areaBtn   -- Render reaches it through UI: that function is at Lua's limit of 60 upvalues
 
+-- Reputation warning & skip action shown on rep-gated accept steps when the player hasn't reached
+-- the required standing yet. Left-click skips this quest; right-click skips all rep-locked quests
+-- for that faction in this guide.
+local repBtn = CreateFrame("Button", nil, card)
+repBtn:SetHeight(14)
+repBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+repBtn.text = fs(repBtn, 11, C.warn)
+repBtn.text:SetPoint("LEFT")
+repBtn.text:SetPoint("RIGHT")
+repBtn.text:SetWordWrap(false)
+repBtn:Hide()
+repBtn:SetScript("OnClick", function(self, btn)
+    local s = card.step
+    if not s then return end
+    local rep = G.RepStatus and G:RepStatus(s)
+    if rep and not rep.met then
+        if btn == "RightButton" and rep.faction then
+            G:SkipRepFaction(rep.faction)
+            return
+        end
+    elseif btn == "RightButton" and s.quest then
+        G:Later(s.quest)
+        return
+    end
+    local gid = G:Active() and G:Active().id
+    local doneStep = G:MarkDone(s)
+    if doneStep then UI:ToastUndo(doneStep, gid) end
+end)
+repBtn:SetScript("OnEnter", function(self)
+    local s = card.step
+    if not s then return end
+    local rep = G.RepStatus and G:RepStatus(s)
+    if rep and not rep.met then
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:AddLine("Reputation required: " .. rep.name, 1, 0.82, 0.35)
+        local detail = rep.needLabel and ("Requires %s (currently %s)"):format(rep.needLabel, rep.haveLabel)
+            or ("Current standing: %s"):format(rep.haveLabel)
+        GameTooltip:AddLine(detail, 0.90, 0.92, 0.95, true)
+        GameTooltip:AddLine("Left-click: skip this quest.", S.ACCENT[1], S.ACCENT[2], S.ACCENT[3], true)
+        GameTooltip:AddLine("Right-click: skip all " .. rep.name .. " rep-locked quests in this guide.", S.ACCENT[1], S.ACCENT[2], S.ACCENT[3], true)
+        GameTooltip:AddLine("Tip: Options -> Questing -> Reputation-gated quests -> Skip hides all rep-locked quests automatically.", 0.65, 0.68, 0.72, true)
+        GameTooltip:Show()
+        return
+    end
+    local unavail = W.Auto and W.Auto.unavailableQuest
+    if unavail and unavail.quest == s.quest then
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:AddLine(unavail.npc .. " is not offering this quest", 1, 0.82, 0.35)
+        GameTooltip:AddLine(unavail.hasGossip
+            and "Check their dialogue options first; otherwise it likely needs a prerequisite, reputation standing, or quest phase."
+            or "It likely needs a prerequisite quest, reputation standing, or quest phase not recorded in QuestieDB.",
+            0.90, 0.92, 0.95, true)
+        GameTooltip:AddLine("Left-click: skip this quest. Right-click: leave for later.", S.ACCENT[1], S.ACCENT[2], S.ACCENT[3], true)
+        GameTooltip:Show()
+    end
+end)
+repBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+UI.repBtn = repBtn
+
 -- Card top-right micro-actions on the verb row: compact Lucide icon buttons (check = Done,
 -- clock = Later) so they stay unobtrusive and never crowd the step header.
 local doneStripBtn = cardActionButton(card, "done", C.good, "Mark step done",
@@ -1246,11 +1305,13 @@ function UI:Render()
         f:SetHeight(y + PAD)
         card.step = nil
         UI.areaBtn:Hide()
+        UI.repBtn:Hide()
         if W.Target then W.Target:Sync() end
         return
     end
     card.step = step
     UI.areaBtn:Hide()
+    UI.repBtn:Hide()
 
     -- current step: what kind, the title, where
     setVerb(step)
@@ -1351,6 +1412,22 @@ function UI:Render()
             area.name and ("  ·  " .. area.name) or ("  ·  %.0f, %.0f"):format(area.x, area.y), S.AccentHex()))
         UI.areaBtn:Show()
         place(UI.areaBtn, 6, 14)
+    end
+
+    -- reputation gate warning OR NPC-not-offering-quest notice + one-click skip
+    local repInfo = G.RepStatus and G:RepStatus(step)
+    local unavail = W.Auto and W.Auto.unavailableQuest
+    if repInfo and not repInfo.met then
+        local reqText = repInfo.needLabel
+            and ("Needs %s (%s)"):format(repInfo.needLabel, repInfo.name)
+            or ("Rep locked (%s)"):format(repInfo.name)
+        UI.repBtn.text:SetText(("%s  ·  |c%sskip|r  ·  |c%sskip all|r"):format(reqText, S.AccentHex(), S.AccentHex()))
+        UI.repBtn:Show()
+        place(UI.repBtn, 6, 14)
+    elseif unavail and step.verb == "accept" and unavail.quest == step.quest then
+        UI.repBtn.text:SetText(("%s isn't offering this  ·  |c%sskip|r"):format(unavail.npc, S.AccentHex()))
+        UI.repBtn:Show()
+        place(UI.repBtn, 6, 14)
     end
 
     -- objectives, extra lines (drop rates once there's data, hints, your notes)
