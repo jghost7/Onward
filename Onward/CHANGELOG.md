@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.18
+
+- **Mount Hyjal route overhaul (`MountHyjal_Horde.lua`, `MountHyjal_Alliance.lua`):**
+  - Re-optimized both Mount Hyjal guides with sub-zone batching, shared-mob / same-camp overlap
+    co-scheduling, and NPC-revisit reduction: cut overlapping-mob double-kills by ~32–33%
+    (`58 → 39` Horde, `73 → 50` Alliance), sub-zone switches by ~22–23%, and 4+-visit NPCs by
+    ~43–50%.
+  - Deferred out-of-zone errands (Undercity, Durotar, Redridge, Elwynn, Stormwind, Everlook)
+    to the end of the guide grouped by destination zone so you finish the mountain before leaving.
+- **Generator routing improvements (`tools/draft_guide.py`):** Relaxed artificial level-lap
+  penalties inside narrow-band endgame zones (`54+`, span `<= 5`) and added `overlap_double_kills`
+  scoring to `optimize()` so future generated zones batch shared-mob quests together.
+
 ## 0.9.17
 
 - **Reputation-gated quest support (`|rep`, live QuestieDB lookup, warnings & skip controls):**

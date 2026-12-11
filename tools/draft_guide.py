@@ -1092,20 +1092,23 @@ def route(zone, quests=None, presplit=False):
                 if sq.get("areas"):
                     sq["obj"] = min((a for a, _ in sq["areas"]), key=lambda a: dist(pos, a))
         slvl = sim_level()
+        flat_endgame = lo >= 54 and (hi - lo) <= 5
+        lvl_scale = 2.0 if flat_endgame else 12.0
+        acc_scale = 1.5 if flat_endgame else 10.0
         cands = []
         for q in Q.values():
             i = q["id"]
             if i in ready:
                 cands.append((dist(pos, xy(q["finish"])) * 0.7, "turnin", q))
             elif i in log:
-                lvl_pen = max(0.0, q["level"] - (slvl + 1.5)) * 12.0
+                lvl_pen = max(0.0, q["level"] - (slvl + 1.5)) * lvl_scale
                 if i in sub_rem:
                     for sq in sub_rem[i]:
                         cands.append((dist(pos, sq["obj"]) + lvl_pen, "complete", sq))
                 else:
                     cands.append((dist(pos, q["obj"]) + lvl_pen, "complete", q))
-            elif available(q) and len(log) < LOG_SIZE and (q["minLevel"] or 0) <= max(gate, slvl + 1) and q["level"] <= max(gate + 3, slvl + 4):
-                lvl_pen = max(0.0, q["level"] - (slvl + 1.5)) * 10.0
+            elif available(q) and len(log) < LOG_SIZE and (q["minLevel"] or 0) <= max(gate, slvl + 1) and (flat_endgame or q["level"] <= max(gate + 3, slvl + 4)):
+                lvl_pen = max(0.0, q["level"] - (slvl + 1.5)) * acc_scale
                 cands.append((dist(pos, xy(q["start"])) * 0.8 + lvl_pen, "accept", q))
         if not cands:
             if gate < hi + 10:
@@ -1228,6 +1231,7 @@ def violations(Q, seq, lo, hi, loose=(), meta=None, max_bad=None):
     sub_done = {}
     span = (hi - lo + 2) / n_q
     base_lvl = lo - 1
+    lvl_slack = 6.0 if (lo >= 54 and (hi - lo) <= 5) else 3.5
     bad = 0
     for v, q in seq:
         i = q["id"]
@@ -1246,8 +1250,8 @@ def violations(Q, seq, lo, hi, loose=(), meta=None, max_bad=None):
             slvl = base_lvl + span * len(done)
             if (q["minLevel"] or 0) > slvl + 1:
                 bad += 1
-            if q["level"] > slvl + 3.5:
-                bad += max(1, int(q["level"] - slvl - 2.5))
+            if q["level"] > slvl + lvl_slack:
+                bad += max(1, int(q["level"] - slvl - (lvl_slack - 1.0)))
             accepted.add(i)
             if not q["hasObjectives"] or i in loose:     # loose: its complete step is put back later
                 ready.add(i)
@@ -1255,8 +1259,8 @@ def violations(Q, seq, lo, hi, loose=(), meta=None, max_bad=None):
             if i not in accepted:
                 bad += HARD
             slvl = base_lvl + span * len(done)
-            if q["level"] > slvl + 3.5:
-                bad += max(1, int(q["level"] - slvl - 2.5))
+            if q["level"] > slvl + lvl_slack:
+                bad += max(1, int(q["level"] - slvl - (lvl_slack - 1.0)))
             need_n = sub_need.get(i)
             if need_n:
                 c = sub_done.get(i, 0) + 1
@@ -1387,6 +1391,38 @@ def make_leg_fn(pos, reg, hubs, far):
     return leg
 
 
+def overlap_double_kills(Q, seq):
+    """Count non-chained overlapping-mob / same-camp (<6.5 map units) quest pairs where one finishes
+    before the other is accepted, causing players to kill the same mobs twice."""
+    acc_pos, comp_last, mobs_of, xy_of = {}, {}, {}, {}
+    for idx, (v, q) in enumerate(seq):
+        qid = q["id"]
+        if v == "accept":
+            acc_pos[qid] = idx
+        elif v == "complete":
+            comp_last[qid] = idx
+            if q.get("mobs"):
+                mobs_of.setdefault(qid, set()).update(m.split("@")[0] for m in q["mobs"])
+            if q.get("obj"):
+                xy_of.setdefault(qid, []).append(q["obj"])
+    pre = {qid: set(q.get("preAll") or ()) | set(q.get("preAny") or ()) for qid, q in Q.items()}
+    qids = sorted(comp_last)
+    pen = 0.0
+    for i, qa in enumerate(qids):
+        for qb in qids[i + 1:]:
+            if qa in pre.get(qb, ()) or qb in pre.get(qa, ()):
+                continue
+            ca, cb = comp_last[qa], comp_last[qb]
+            aa, ab = acc_pos.get(qa), acc_pos.get(qb)
+            if aa is None or ab is None or not (ca < ab or cb < aa):
+                continue
+            if mobs_of.get(qa, set()) & mobs_of.get(qb, set()):
+                pen += 45.0
+            elif any(dist(pa, pb) <= 6.5 for pa in xy_of.get(qa, ()) for pb in xy_of.get(qb, ())):
+                pen += 25.0
+    return pen
+
+
 def optimize(zone, Q, steps, lo, hi):
     """Simulated annealing on travel plus a fixed cost per area change, from several seeds; keeps
     the cheapest route that breaks no more rules than the greedy one."""
@@ -1409,7 +1445,7 @@ def optimize(zone, Q, steps, lo, hi):
     far = far_steps(zone, seq, hubs)
     leg_fn = make_leg_fn(pos, reg, hubs, far)
     runs = [anneal(Q, seq, lo, hi, base_bad, pos, reg, seed=k, loose=loose, meta=meta, leg_fn=leg_fn) for k in range(4)]
-    return reattach(steps, min(runs, key=lambda s: route_cost(s, pos, reg, leg_fn) + 25.0 * area_changes(zone, s)), loose)
+    return reattach(steps, min(runs, key=lambda s: route_cost(s, pos, reg, leg_fn) + 25.0 * area_changes(zone, s) + overlap_double_kills(Q, s)), loose)
 
 
 def flush_hubs(zone, Q, steps, lo, hi):
