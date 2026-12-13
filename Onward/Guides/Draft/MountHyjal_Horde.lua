@@ -22,7 +22,7 @@ accept 95108 |npc Elder Pinespeaker |at 2482 21.8,79.2 |rep 2747:0:Barkskin Burr
 turnin 93834 |npc Dala Fairmaw |at 2482 21.1,78.5 |value mid  -- Burrow Beetles (57)
 accept 93952 |npc Brerufa |at 2482 20.6,71.7 |lvl 54 |note Entering Mount Hyjal: head south from Everlook through Darkwhisper Gorge (level 60 elites). Grab Shroud of the Winter Wilds from Evie Whirlbrew in Everlook (60.8, 37.8) for a shrouding potion to ride past safely, then grab the Mount Hyjal flight path once inside.  -- Balance Through Strength (57)
 accept 90865 |npc Eluneth |at 2482 18.8,62.0 |value mid |lvl 54  -- Eyes of the Watchers (58)
-accept 92100 |npc Veteran of the Third War |at 2482 20.4,59.2 |lvl 54  -- Anywhere But Here (58)
+accept 92100 |npc Veteran of the Third War |at 2482 20.4,59.2 |note Kill Forgotten Soldier mobs near 20.4, 59.2 to spawn Veteran of the Third War (stays up ~2 min) and pick up the quest. |lvl 54  -- Anywhere But Here (58)
 accept 92592 |npc Zet'gan |at 2482 13.8,54.8 |lvl 57  -- Final Death (59)
 accept 95026 |npc Zet'gan |at 2482 13.8,54.8 |lvl 54  -- Blight No More (58)
 accept 92609 |npc Zet'gan |at 2482 13.8,54.8 |lvl 54  -- Feathers in Flight (57)

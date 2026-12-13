@@ -55,6 +55,7 @@ function Obj:GetLeft() return 20 end
 function Obj:GetName() return rawget(self, "name") end
 function Obj:IsVisible() return self.shown end   -- no parent chain in the mock
 function Obj:GetTop() return 500 end
+function Obj:GetCenter() return 160, 460 end
 function Obj:GetEffectiveScale() return 1 end
 function Obj:GetValue() return self.value or 0 end
 function Obj:SetValue(v) self.value = v if self.scripts.OnValueChanged then self.scripts.OnValueChanged(self, v) end end

@@ -606,6 +606,11 @@
     "drop": true,
     "why": "Mount Hyjal intro breadcrumb from Un'Goro Crater: not a prerequisite for any Mount Hyjal quest, and sends level 55 players through Darkwhisper Gorge's level 60 elites for a one-off turn-in."
   },
+  "92100": {
+    "name": "Anywhere But Here",
+    "acceptNote": "Kill Forgotten Soldier mobs near 20.4, 59.2 to spawn Veteran of the Third War (stays up ~2 min) and pick up the quest.",
+    "why": "Veteran of the Third War at Mourning's Rest (20.4, 59.2) is not permanently up; killing nearby Forgotten Soldier mobs spawns him for about two minutes."
+  },
   "92612": {
     "name": "Aid from Moonglade",
     "minLevel": 55,

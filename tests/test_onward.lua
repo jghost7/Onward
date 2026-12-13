@@ -2939,6 +2939,68 @@ do
     upd(A.frame, 0.1)
 end
 
+-- Interactive Hearthstone button on the nav arrow medallion (only shown when hearth is ready & bound)
+do
+    local A, WP = W.Arrow, W.Waypoint
+    local savedAT = WP.ArrowTarget
+    local savedBind = GetBindLocation
+    local savedHome = W.cdb.home
+    local savedStone = MOCK.bags[6948]
+    local savedCombat = MOCK.combat
+    local upd = A.frame:GetScript("OnUpdate")
+    local hb = A.hearthButton
+
+    A.frame:Show()
+    GetBindLocation = function() return "Orgrimmar" end
+    W.cdb.home = { name = "Orgrimmar", cont = 1, wx = 100, wy = 100 }
+    MOCK.bags[6948] = 1
+    MOCK.combat = false
+    WP.ArrowTarget = function()
+        return { cont = 1, wx = 100, wy = 100, label = "Hearth to Orgrimmar", sub = "hearthstone is ready", hearth = true }
+    end
+    upd(A.frame, 0.1)
+    check("arrow hearth button: shown and bound to item:6948 when hearthstone is ready and bound",
+        hb and hb:IsShown() and hb:GetAttribute("type1") == "item" and hb:GetAttribute("item1") == "item:6948",
+        tostring(hb and hb:IsShown()) .. " / " .. tostring(hb and hb:GetAttribute("item1")))
+
+    -- Hidden when bind location no longer matches learned home
+    GetBindLocation = function() return "Everlook" end
+    MOCK.fire("HEARTHSTONE_BOUND")
+    check("arrow hearth button: hides if bind location changes away from learned home",
+        not hb:IsShown(), tostring(hb:IsShown()))
+
+    -- Shown again when bind matches, then hides when hearthstone leaves bags
+    GetBindLocation = function() return "Orgrimmar" end
+    upd(A.frame, 0.1)
+    check("arrow hearth button: re-shows when bind matches again", hb:IsShown())
+    MOCK.bags[6948] = 0
+    MOCK.fire("BAG_UPDATE_DELAYED")
+    check("arrow hearth button: hides when hearthstone is not ready / missing", not hb:IsShown())
+
+    -- Combat lockdown defers hide/show until PLAYER_REGEN_ENABLED
+    MOCK.bags[6948] = 1
+    MOCK.combat = true
+    upd(A.frame, 0.1)
+    check("arrow hearth button: defers showing during combat lockdown", not hb:IsShown())
+    MOCK.combat = false
+    MOCK.fire("PLAYER_REGEN_ENABLED")
+    check("arrow hearth button: shows once combat ends", hb:IsShown())
+
+    -- Leaving hearth advice hides the button
+    WP.ArrowTarget = function()
+        return { cont = 99, wx = 100, wy = 100, label = "Accept Fresh Meat", sub = "" }
+    end
+    upd(A.frame, 0.1)
+    check("arrow hearth button: hides when arrow switches away from hearth advice", not hb:IsShown())
+
+    WP.ArrowTarget = savedAT
+    GetBindLocation = savedBind
+    W.cdb.home = savedHome
+    MOCK.bags[6948] = savedStone
+    MOCK.combat = savedCombat
+    upd(A.frame, 0.1)
+end
+
 -- Mountain-wall flight routing: never land on the wrong side of an impassable border
 -- (e.g. Hammerfall, Arathi for Shadra'Alor in The Hinterlands instead of Tarren Mill, Hillsbrad)
 do

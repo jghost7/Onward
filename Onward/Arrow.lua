@@ -84,11 +84,11 @@ local function hideModeBadge()
     modeIcon:Hide()
 end
 
-local function showStatus(icon, r, g, b)
+local function showStatus(icon, r, g, b, rimAlpha)
     arrow:Hide()
     ring:Hide()
     hideModeBadge()
-    statusRim:SetVertexColor(r, g, b, 0.65)
+    statusRim:SetVertexColor(r, g, b, rimAlpha or 0.65)
     statusIcon:SetTexture(MEDIA .. icon)
     statusIcon:SetVertexColor(r, g, b, 1)
     statusBg:Show()
@@ -100,6 +100,91 @@ local function hideStatus()
     statusBg:Hide()
     statusRim:Hide()
     statusIcon:Hide()
+end
+
+-- Interactive Hearthstone overlay for the centered hearth medallion: left-click uses your
+-- Hearthstone (item:6948), right-click opens the arrow quick menu. Parented to UIParent
+-- (not `f`) and only shown/hidden/moved out of combat so `OnwardArrow` never taints.
+local HEARTH_ITEM = 6948
+_G["BINDING_NAME_CLICK OnwardHearthButton:LeftButton"] = "Use Hearthstone"
+local hearthBtn = CreateFrame("Button", "OnwardHearthButton", UIParent, "SecureActionButtonTemplate")
+hearthBtn:SetSize(54, 54)
+hearthBtn:SetFrameStrata("HIGH")
+hearthBtn:SetAttribute("type1", "item")
+hearthBtn:SetAttribute("item1", "item:" .. HEARTH_ITEM)
+hearthBtn:Hide()
+local hearthHover = hearthBtn:CreateTexture(nil, "HIGHLIGHT")
+hearthHover:SetTexture(MEDIA .. "circle")
+hearthHover:SetAllPoints()
+hearthHover:SetVertexColor(1, 1, 1, 0.16)
+local hearthActive, hearthDragging, hearthPending, hearthHovered = false, false, false, false
+local lastHearthX, lastHearthY, lastHearthScale
+
+local function registerHearthClicks()
+    if InCombatLockdown and InCombatLockdown() then return end
+    local down = GetCVarBool and GetCVarBool("ActionButtonUseKeyDown")
+    hearthBtn:RegisterForClicks(down and "LeftButtonDown" or "LeftButtonUp", "RightButtonUp")
+end
+registerHearthClicks()
+
+hearthBtn:SetScript("PostClick", function(_, button)
+    if button == "RightButton" then A:ShowMenu() end
+end)
+hearthBtn:SetScript("OnEnter", function(self)
+    hearthHovered = true
+    local acc = W.Skin.ACCENT
+    statusRim:SetVertexColor(acc[1], acc[2], acc[3], 1)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    if GameTooltip.SetItemByID then
+        GameTooltip:SetItemByID(HEARTH_ITEM)
+    else
+        GameTooltip:AddLine("Hearthstone")
+    end
+    local bind = W.Hearth and W.Hearth:BindName()
+    if bind then GameTooltip:AddLine("Hearth to " .. bind, 0.93, 0.94, 0.96) end
+    GameTooltip:AddLine("Click to cast Hearthstone  ·  Right-click for menu", 0.7, 0.7, 0.7)
+    GameTooltip:Show()
+end)
+hearthBtn:SetScript("OnLeave", function()
+    hearthHovered = false
+    local acc = W.Skin.ACCENT
+    statusRim:SetVertexColor(acc[1], acc[2], acc[3], 0.65)
+    GameTooltip:Hide()
+end)
+
+local function syncHearth(forcePos)
+    local want = hearthActive and not hearthDragging and f:IsShown()
+        and W.Hearth and W.Hearth:Ready() and W.Hearth:Home() ~= nil
+    if InCombatLockdown and InCombatLockdown() then
+        if (want and true or false) ~= hearthBtn:IsShown() or forcePos then
+            hearthPending = true
+        end
+        return
+    end
+    hearthPending = false
+    if not want then
+        hearthHovered = false
+        if hearthBtn:IsShown() then hearthBtn:Hide() end
+        lastHearthX, lastHearthY, lastHearthScale = nil, nil, nil
+        return
+    end
+    local cx, cy = arrow:GetCenter()
+    if not (cx and cy) then
+        hearthHovered = false
+        if hearthBtn:IsShown() then hearthBtn:Hide() end
+        return
+    end
+    local uScale = UIParent:GetEffectiveScale()
+    local fScale = f:GetEffectiveScale()
+    local scale = (uScale and uScale > 0 and fScale and fScale > 0) and (fScale / uScale) or 1
+    if forcePos or not hearthBtn:IsShown()
+       or lastHearthX ~= cx or lastHearthY ~= cy or lastHearthScale ~= scale then
+        hearthBtn:SetScale(scale)
+        hearthBtn:ClearAllPoints()
+        hearthBtn:SetPoint("CENTER", UIParent, "BOTTOMLEFT", cx, cy)
+        lastHearthX, lastHearthY, lastHearthScale = cx, cy, scale
+    end
+    if not hearthBtn:IsShown() then hearthBtn:Show() end
 end
 
 local function updateModeBadge(tgt)
@@ -179,8 +264,8 @@ local function applyTextScale()
 end
 A.ApplyTextScale = applyTextScale
 
-A.frame, A.tex, A.dist, A.label, A.sub, A.fade, A.modeIcon, A.statusIcon, A.pill =
-    f, arrow, dist, label, sub, fade, modeIcon, statusIcon, pill
+A.frame, A.tex, A.dist, A.label, A.sub, A.fade, A.modeIcon, A.statusIcon, A.pill, A.hearthButton =
+    f, arrow, dist, label, sub, fade, modeIcon, statusIcon, pill, hearthBtn
 
 ---------------------------------------------------------------------------
 local function lerp(a, b, t) return a + (b - a) * t end
@@ -207,22 +292,35 @@ local function update(_, dt)
     elapsed = 0
 
     local tgt = WP:ArrowTarget()
-    if not tgt then f:SetAlpha(0) return end
+    if not tgt then
+        f:SetAlpha(0)
+        if hearthActive or hearthBtn:IsShown() then
+            hearthActive = false
+            syncHearth()
+        end
+        return
+    end
     f:SetAlpha(1)
     local lbl, sb = tgt.label or "", tgt.sub or ""
     label:SetText(lbl)
     sub:SetText(sb)
 
-    -- Hearthstone advice: no direction to walk, show a prominent centered hearth medallion
+    -- Hearthstone advice: no direction to walk, show a prominent clickable hearth medallion
     if tgt.hearth then
         local acc = W.Skin.ACCENT
-        showStatus("hearth", acc[1], acc[2], acc[3])
+        showStatus("hearth", acc[1], acc[2], acc[3], hearthHovered and 1 or 0.65)
         dist:SetText("use hearthstone")
+        hearthActive = true
+        syncHearth()
         if lastTextSig ~= lbl .. "|" .. sb .. "|hearth" then
             lastTextSig = lbl .. "|" .. sb .. "|hearth"
             sizePill()
         end
         return
+    end
+    if hearthActive or hearthBtn:IsShown() then
+        hearthActive = false
+        syncHearth()
     end
 
     local pc, px, py = T.PlayerWorld()
@@ -333,6 +431,7 @@ local function place()
     if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOP", UIParent, "TOP", 0, -140) end
     f:SetScale(W.db.arrowScale or 1)
     applyTextScale()
+    syncHearth(true)
 end
 
 function A:Sync()
@@ -340,9 +439,12 @@ function A:Sync()
     if want and not f:IsShown() then
         f:Show()
         f:SetScript("OnUpdate", update)
+        syncHearth(true)
     elseif not want and f:IsShown() then
         f:SetScript("OnUpdate", nil)
         f:Hide()
+        hearthActive = false
+        syncHearth()
     end
     f:EnableMouse(not W.db.arrowLocked)
 end
@@ -353,11 +455,19 @@ function A:Toggle()
     W:Fire("WF_SETTINGS_CHANGED")
 end
 
-f:SetScript("OnDragStart", function(self) if not W.db.arrowLocked then self:StartMoving() end end)
+f:SetScript("OnDragStart", function(self)
+    if not W.db.arrowLocked then
+        hearthDragging = true
+        syncHearth()
+        self:StartMoving()
+    end
+end)
 f:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
     local p, _, rp, x, y = self:GetPoint()
     W.db.arrowPoint = { p, rp, x, y }
+    hearthDragging = false
+    syncHearth(true)
 end)
 function A:ShowMenu()
     if not W.Popups then W:Fire("WF_SHOW_OPTIONS") return end
@@ -393,7 +503,12 @@ f:SetScript("OnEnter", function(self)
 end)
 f:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-W:On("WF_INIT", place)
+W:On("WF_INIT", function() registerHearthClicks() place() end)
 W:On("WF_RESET_POSITION", place)
 W:On("WF_TARGET_CHANGED", function() A:Sync() end)
 W:On("WF_SETTINGS_CHANGED", function() place() A:Sync() end)
+W:On("CVAR_UPDATE", registerHearthClicks)
+W:On("PLAYER_REGEN_ENABLED", function() registerHearthClicks() if hearthPending then syncHearth(true) end end)
+W:On("BAG_UPDATE_DELAYED", function() if hearthActive or hearthBtn:IsShown() then syncHearth() end end)
+W:On("BAG_UPDATE_COOLDOWN", function() if hearthActive or hearthBtn:IsShown() then syncHearth() end end)
+W:On("HEARTHSTONE_BOUND", function() if hearthActive or hearthBtn:IsShown() then syncHearth() end end)

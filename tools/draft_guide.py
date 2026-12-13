@@ -2057,7 +2057,9 @@ def render(zone, steps, leftovers, levels, name, faction, gid=None, next_id=None
         if verb == "accept":
             loc = q["start"]
             npc = f" |npc {clean(loc[2])}" if loc and loc[2] else ""
-            note = f" |note Starts from {clean(q['startItem'])}" if q["startItem"] else ""
+            fix_note = quest_fixes().get(q["id"], {}).get("acceptNote")
+            note = (f" |note {clean(fix_note)}" if fix_note else
+                    f" |note Starts from {clean(q['startItem'])}" if q["startItem"] else "")
             # Quests with no known spot OR started by a random mob drop (not a clickable world
             # object) are |loose: the addon doesn't halt the linear route waiting for RNG, lists
             # them in "to find here", and brings the step up immediately when the item drops.

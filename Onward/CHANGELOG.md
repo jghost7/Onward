@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.19
+
+- **Clickable Hearthstone arrow medallion (`Arrow.lua`):**
+  - When the nav arrow recommends using your Hearthstone (bound to the shown destination, in your
+    bags, and off cooldown), the centered hearth medallion is now a clickable secure button
+    (`OnwardHearthButton`) that casts your Hearthstone (`item:6948`) on left-click, opens the arrow
+    quick menu on right-click, shows the Hearthstone tooltip on hover, and supports a key binding
+    under **Key Bindings → AddOns → Onward → Use Hearthstone**.
+  - Respects `ActionButtonUseKeyDown` and defers visibility/position updates across combat lockdown.
+- **Mount Hyjal quest pickup note (`MountHyjal_Horde.lua`, `MountHyjal_Alliance.lua`):**
+  - Added spawn instructions to **Anywhere But Here** (`92100`): kill **Forgotten Soldier** mobs
+    near Mourning's Rest (`20.4, 59.2`) to spawn **Veteran of the Third War** (stays up ~2 min)
+    and pick up the quest.
+- **Generator `acceptNote` support (`tools/quest_fixes.json`, `tools/draft_guide.py`):** Persisted
+  custom accept notes in `quest_fixes.json` and wired `draft_guide.py` to emit them on `accept`
+  steps during guide generation.
+
 ## 0.9.18
 
 - **Mount Hyjal route overhaul (`MountHyjal_Horde.lua`, `MountHyjal_Alliance.lua`):**
