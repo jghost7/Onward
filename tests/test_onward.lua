@@ -3703,6 +3703,169 @@ accept 92100 |npc Veteran of the Third War |at 2482 20.4,59.2
     G:Reload()
 end
 
+-- External navigation handoff API (Onward.API v1) and waypoint/supertrack/flight yield guarantees
+do
+    local API, WP, G, T, A = W.API, W.Waypoint, W.Guide, W.Travel, W.Arrow
+    local savedWP, savedTT, savedAutoTaxi, savedArrow = W.db.waypoints, W.db.tomtom, W.db.autoTaxi, W.db.arrow
+    local savedClear, savedSet, savedSTWP, savedSTQ = C_Map.ClearUserWaypoint, C_Map.SetUserWaypoint, C_SuperTrack.SetSuperTrackedUserWaypoint, C_SuperTrack.SetSuperTrackedQuestID
+    local savedTomTom, savedPos, savedCont = _G.TomTom, MOCK.pos, MOCK.mapCont
+
+    local clearCalls, setCalls, stwpCalls, stqCalls = 0, 0, 0, 0
+    C_Map.ClearUserWaypoint = function() clearCalls = clearCalls + 1 savedClear() end
+    C_Map.SetUserWaypoint = function(p) setCalls = setCalls + 1 savedSet(p) end
+    C_SuperTrack.SetSuperTrackedUserWaypoint = function(v) stwpCalls = stwpCalls + 1 savedSTWP(v) end
+    C_SuperTrack.SetSuperTrackedQuestID = function(q) stqCalls = stqCalls + 1 savedSTQ(q) end
+
+    local ttAdded, ttRemoved = {}, 0
+    _G.TomTom = {
+        AddWaypoint = function(_, m, x, y, opts)
+            local uid = #ttAdded + 1
+            ttAdded[uid] = { map = m, x = x, y = y, opts = opts }
+            return uid
+        end,
+        RemoveWaypoint = function() ttRemoved = ttRemoved + 1 end,
+    }
+
+    W:RegisterGuide{ id = "api_handoff_test", title = "API Handoff Test", levels = { 1, 60 }, faction = "", steps = [[
+accept 99601 |npc Scout Vala |at 1423 42.5,58.0
+complete 99601
+turnin 99601 |npc Scout Vala |at 1423 42.5,58.0
+]]}
+    G:Activate("api_handoff_test") settle()
+
+    -- 1. Disabling Blizzard waypoints + TomTom must NOT clear another addon's pin or supertrack quests
+    W.db.waypoints = false
+    W.db.tomtom = false
+    MOCK.waypoint = { map = 1424, x = 0.77, y = 0.22 }   -- external pin (e.g. AWP)
+    clearCalls, setCalls, stwpCalls, stqCalls = 0, 0, 0, 0
+    local ttBefore = #ttAdded
+    WP:Update()
+    check("waypoints off: Update() never calls ClearUserWaypoint on an external pin",
+        clearCalls == 0 and setCalls == 0 and stwpCalls == 0 and MOCK.waypoint and MOCK.waypoint.map == 1424,
+        ("clear=%d set=%d map=%s"):format(clearCalls, setCalls, tostring(MOCK.waypoint and MOCK.waypoint.map)))
+    check("tomtom off: Update() does not add TomTom waypoints", #ttAdded == ttBefore)
+
+    -- No-coord step with waypoints off must NOT call SetSuperTrackedQuestID
+    MOCK.addQuest(99601, "API Test Quest")
+    MOCK.fire("QUEST_LOG_UPDATE") settle()
+    check("waypoints off: no-coord complete step does not supertrack quest",
+        stqCalls == 0 and clearCalls == 0 and MOCK.waypoint and MOCK.waypoint.map == 1424,
+        ("stq=%d clear=%d"):format(stqCalls, clearCalls))
+
+    -- 2. Decoupled TomTom: waypoints=false + tomtom=true still writes TomTom without touching Blizzard pin
+    W.db.tomtom = true
+    MOCK.finish(99601)
+    MOCK.fire("QUEST_LOG_UPDATE") settle()
+    check("tomtom decoupled: writes TomTom waypoint with from='Onward' while Blizzard waypoints stay off",
+        #ttAdded == ttBefore + 1 and ttAdded[#ttAdded].opts.from == "Onward" and setCalls == 0 and clearCalls == 0,
+        ("tt=%d set=%d clear=%d"):format(#ttAdded - ttBefore, setCalls, clearCalls))
+
+    -- 3. Onward.API.SetNavHandoff yields waypoints, supertracking, and flight while publishing destinations
+    check("API: version is exposed on Onward.API", API and API.version == 1)
+    W.db.waypoints = true
+    W.db.tomtom = true
+    W.db.autoTaxi = true
+    W.db.arrow = true
+    -- Reset guide to step 1 so Onward writes its own pin first
+    MOCK.log[99601] = nil
+    for i = #MOCK.logOrder, 1, -1 do if MOCK.logOrder[i] == 99601 then table.remove(MOCK.logOrder, i) end end
+    MOCK.done[99601] = nil
+    MOCK.fire("QUEST_LOG_UPDATE") settle()
+    G:Activate("api_handoff_test") settle()
+    check("before handoff: Onward owns Blizzard pin", MOCK.waypoint and MOCK.waypoint.map == 1423)
+
+    local received = {}
+    local unsub = API.OnDestinationChanged(function(d) received[#received + 1] = d end)
+
+    clearCalls, setCalls, stwpCalls, stqCalls = 0, 0, 0, 0
+    ttBefore = #ttAdded
+    API.SetNavHandoff("AWP", { waypoints = true, supertrack = true, flight = true })
+    check("handoff claim: clears Onward's own pin once and reports active yields",
+        clearCalls == 1 and MOCK.waypoint == nil and API.IsYielded("waypoints") and API.IsYielded("supertrack") and API.IsYielded("flight") and not API.IsYielded("arrow"),
+        ("clear=%d wp=%s"):format(clearCalls, tostring(MOCK.waypoint)))
+
+    -- AWP writes its own pin; advancing Onward through accept -> no-coord complete -> turnin must not touch it
+    MOCK.waypoint = { map = 1424, x = 0.33, y = 0.66 }
+    clearCalls, setCalls, stwpCalls, stqCalls = 0, 0, 0, 0
+    ttBefore = #ttAdded
+
+    local d1 = API.GetDestination()
+    check("API GetDestination: returns effective step destination with 0..100 and 0..1 coords",
+        d1 and d1.map == 1423 and d1.x == 42.5 and d1.y == 58.0
+        and math.abs(d1.xNorm - 0.425) < 0.001 and math.abs(d1.yNorm - 0.58) < 0.001
+        and d1.verb == "accept" and d1.questId == 99601 and d1.name == "Scout Vala"
+        and d1.guideId == "api_handoff_test" and d1.source == "Onward" and not d1.noCoords,
+        d1 and ("%s %s,%s %s"):format(tostring(d1.map), tostring(d1.x), tostring(d1.y), tostring(d1.verb)))
+
+    MOCK.addQuest(99601, "API Test Quest")
+    MOCK.fire("QUEST_LOG_UPDATE") settle()
+    local d2 = received[#received]
+    check("API OnDestinationChanged: fires for no-coord step without writing pin or supertracking",
+        d2 and d2.verb == "complete" and d2.questId == 99601 and d2.noCoords == true
+        and setCalls == 0 and clearCalls == 0 and stwpCalls == 0 and stqCalls == 0 and #ttAdded == ttBefore
+        and MOCK.waypoint and MOCK.waypoint.map == 1424,
+        ("set=%d clear=%d stq=%d noCoords=%s"):format(setCalls, clearCalls, stqCalls, tostring(d2 and d2.noCoords)))
+
+    MOCK.finish(99601)
+    MOCK.fire("QUEST_LOG_UPDATE") settle()
+    local d3 = received[#received]
+    check("API OnDestinationChanged: fires for turnin with coords while yielding all waypoint/TomTom writes",
+        d3 and d3.verb == "turnin" and d3.map == 1423 and d3.x == 42.5 and d3.y == 58.0
+        and setCalls == 0 and clearCalls == 0 and stwpCalls == 0 and #ttAdded == ttBefore
+        and MOCK.waypoint and MOCK.waypoint.map == 1424,
+        ("verb=%s set=%d clear=%d tt=%d"):format(tostring(d3 and d3.verb), setCalls, clearCalls, #ttAdded - ttBefore))
+
+    -- 4. Flight yield: TAXIMAP_OPENED does not mark node or call TakeTaxiNode even with autoTaxi=true
+    local taxiCallsBefore = 0
+    for _, c in ipairs(MOCK.calls) do if c[1] == "TakeTaxiNode" then taxiCallsBefore = taxiCallsBefore + 1 end end
+    local savedTaxi = MOCK.taxi
+    MOCK.taxi = {
+        { name = "Start Post", position = { x = 0.1, y = 0.1 }, state = Enum.FlightPathState.Current, slotIndex = 1 },
+        { name = "Far Post", position = { x = 0.8, y = 0.8 }, state = Enum.FlightPathState.Reachable, slotIndex = 2 },
+    }
+    _G["TaxiButton2"] = CreateFrame("Button")
+    T:SetWantedDestination(1, 200, 200, "Far Post")
+    MOCK.fire("TAXIMAP_OPENED")
+    MOCK.advance(0.2)
+    local taxiCallsAfter = 0
+    for _, c in ipairs(MOCK.calls) do if c[1] == "TakeTaxiNode" then taxiCallsAfter = taxiCallsAfter + 1 end end
+    check("flight handoff: yields taxi marking and TakeTaxiNode even when autoTaxi is on",
+        T.marked == nil and taxiCallsAfter == taxiCallsBefore,
+        ("marked=%s calls=%d"):format(tostring(T.marked), taxiCallsAfter - taxiCallsBefore))
+    MOCK.taxi = savedTaxi
+    _G["TaxiButton2"] = nil
+    T:SetWantedDestination(nil)
+
+    -- 5. Optional arrow yield hides arrow without changing W.db.arrow, and release restores it
+    API.SetNavHandoff("AWP", { waypoints = true, supertrack = true, flight = true, arrow = true })
+    check("arrow handoff: hides nav arrow while keeping W.db.arrow true",
+        not A.frame:IsShown() and W.db.arrow == true)
+    API.SetNavHandoff("AWP", nil)
+    check("handoff release: restores yields, arrow, and Onward pin",
+        not API.IsYielded("waypoints") and not API.IsYielded("flight") and not API.IsYielded("arrow")
+        and A.frame:IsShown() and MOCK.waypoint and MOCK.waypoint.map == 1423)
+
+    -- 6. Cross-continent destination: API publishes true destination instead of intermediate dock
+    MOCK.mapCont = { [1423] = 0, [1424] = 1 }
+    MOCK.pos = { map = 1423, x = 0.1, y = 0.1 }
+    W:RegisterGuide{ id = "api_cross_test", title = "API Cross Test", levels = { 1, 60 }, faction = "", steps = [[
+accept 99602 |npc Far Keeper |at 1424 65.0,30.0
+]]}
+    G:Activate("api_cross_test") settle()
+    local dc = API.GetDestination()
+    check("API cross-continent: publishes true destination map/coords/name rather than dock",
+        dc and dc.map == 1424 and dc.x == 65.0 and dc.y == 30.0 and dc.name == "Far Keeper",
+        dc and ("%s %s,%s %s"):format(tostring(dc.map), tostring(dc.x), tostring(dc.y), tostring(dc.name)))
+
+    unsub()
+    MOCK.turnIn(99601)
+    W.db.waypoints, W.db.tomtom, W.db.autoTaxi, W.db.arrow = savedWP, savedTT, savedAutoTaxi, savedArrow
+    C_Map.ClearUserWaypoint, C_Map.SetUserWaypoint = savedClear, savedSet
+    C_SuperTrack.SetSuperTrackedUserWaypoint, C_SuperTrack.SetSuperTrackedQuestID = savedSTWP, savedSTQ
+    _G.TomTom, MOCK.pos, MOCK.mapCont = savedTomTom, savedPos, savedCont
+    G:Reload()
+end
+
 check("no runtime errors", #MOCK.errors == 0, MOCK.errors[1])
 print(("%d passed, %d failed"):format(pass, fail))
 return fail

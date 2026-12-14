@@ -625,6 +625,12 @@ end
 -- a glow around the wanted node's button on the flight map, so the hint is there to see
 -- even when you pick the flight yourself
 local mark
+local function clearMark()
+    W.Anim.Stop("taxi")
+    if mark then mark:Hide() end
+    T.marked = nil
+end
+T.ClearMark = clearMark
 local function markNode(slot)
     local b = slot and _G["TaxiButton" .. slot]
     if not (b and b.IsShown and b:IsShown()) then
@@ -715,6 +721,11 @@ local function takeFlight()
     local netChanged = learnNetwork()
     forgetAdvice()
     if netChanged and W.Waypoint and W.Waypoint.Update then pcall(W.Waypoint.Update, W.Waypoint) end
+    -- Yield flight-map marking, chat hints, and auto-taxi when an external nav addon owns flights
+    if W.API and W.API.IsYielded("flight") then
+        clearMark()
+        return
+    end
     -- talking to the flight master refreshes the guide, which can clear the wanted flight a
     -- moment before the map opens: ask the arrow again so it's set from the current step
     if W.Waypoint and W.Waypoint.ArrowTarget then pcall(W.Waypoint.ArrowTarget, W.Waypoint) end

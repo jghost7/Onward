@@ -39,12 +39,42 @@ function WP.ObjectiveSpots(q, done)
     return out
 end
 local tomtomUid
+local ownPin        -- { map, x, y } (0..1) last written by Onward, or nil
 local ticker
 local current       -- { step, map, x, y, name, title } : the step's own target
+
+local function yieldWaypoints() return W.API and W.API.IsYielded("waypoints") end
+local function yieldSupertrack() return W.API and W.API.IsYielded("supertrack") end
 
 local function clearTomTom()
     if tomtomUid and TomTom and TomTom.RemoveWaypoint then pcall(TomTom.RemoveWaypoint, TomTom, tomtomUid) end
     tomtomUid = nil
+end
+
+local function isOwnPin()
+    if not ownPin then return false end
+    if C_Map and C_Map.GetUserWaypoint then
+        local p = C_Map.GetUserWaypoint()
+        if not p then ownPin = nil return false end
+        local pos = p.position
+        local px = (pos and pos.x) or p.x
+        local py = (pos and pos.y) or p.y
+        local pm = p.uiMapID or p.map
+        if pm and px and py then
+            if pm ~= ownPin.map or math.abs(px - ownPin.x) > 0.0005 or math.abs(py - ownPin.y) > 0.0005 then
+                ownPin = nil
+                return false
+            end
+        end
+    end
+    return true
+end
+
+local function clearBlizzardPin()
+    if isOwnPin() then
+        C_Map.ClearUserWaypoint()
+        ownPin = nil
+    end
 end
 
 local function stopTicker()
@@ -52,12 +82,23 @@ local function stopTicker()
 end
 
 local function setPin(map, x, y, title)
-    if not W.db.waypoints then return false end
-    if C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(map) then return false end
-    C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(map, x / 100, y / 100))
-    pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)   -- protected on some builds: quiet failure is fine
+    local yW = yieldWaypoints()
+    if W.db.waypoints and not yW then
+        if C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(map) then
+            clearBlizzardPin()
+        else
+            local nx, ny = x / 100, y / 100
+            C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(map, nx, ny))
+            ownPin = { map = map, x = nx, y = ny }
+            if not yieldSupertrack() then
+                pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)   -- protected on some builds: quiet failure is fine
+            end
+        end
+    else
+        clearBlizzardPin()
+    end
     clearTomTom()
-    if W.db.tomtom and TomTom and TomTom.AddWaypoint then
+    if W.db.tomtom and not yW and TomTom and TomTom.AddWaypoint then
         local ok, uid = pcall(TomTom.AddWaypoint, TomTom, map, x / 100, y / 100,
             { title = title, persistent = false, minimap = true, world = true, from = "Onward" })
         if ok then tomtomUid = uid end
@@ -66,9 +107,10 @@ local function setPin(map, x, y, title)
 end
 
 local function clearPin()
-    C_Map.ClearUserWaypoint()
+    clearBlizzardPin()
     clearTomTom()
 end
+function WP:ReleasePins() clearPin() end
 
 -- arrival check for goto and fly steps
 local function startProximity(step)
@@ -341,7 +383,7 @@ function WP:Update()
     local old = current
     current = nil
     local step = W.Guide:Current()
-    if not step then clearPin() T:SetWantedDestination(nil) return end
+    if not step then clearPin() T:SetWantedDestination(nil) W:Fire("WF_TARGET_CHANGED", nil) return end
 
     local title = W.UI and W.UI.StepText and W.UI.StepText(step) or step.verb
     local map, x, y, name, legKind, pickup
@@ -382,7 +424,7 @@ function WP:Update()
         local tc, wx, wy = T.World(tm, tx, ty)
         cross = tc and T:Crossing(tc, wx, wy)
         if cross then
-            dest = { cont = tc, wx = wx, wy = wy, map = tm, x = tx, y = ty }
+            dest = { cont = tc, wx = wx, wy = wy, map = tm, x = tx, y = ty, name = name }
             map, x, y, name, legKind = cross.from.map, cross.from.x, cross.from.y, cross.from.name, "cross"
             T:SetWantedDestination(nil)
         end
@@ -396,11 +438,14 @@ function WP:Update()
         if old and old.step == step then   -- same step re-resolved (settings, delayed refresh): keep the chosen spot
             current.spots, current.spot, current.spotSig = old.spots, old.spot, old.spotSig
         end
-        if not setPin(map, x, y, title) then clearPin() end
+        setPin(map, x, y, title)
         if step.verb == "goto" or step.verb == "fly" then startProximity(step) end
     else
         clearPin()
-        if step.quest and C_QuestLog.IsOnQuest(step.quest) then pcall(C_SuperTrack.SetSuperTrackedQuestID, step.quest) end
+        if W.db.waypoints and not yieldWaypoints() and not yieldSupertrack()
+           and step.quest and C_QuestLog.IsOnQuest(step.quest) then
+            pcall(C_SuperTrack.SetSuperTrackedQuestID, step.quest)
+        end
     end
     W:Fire("WF_TARGET_CHANGED", current)
 end
@@ -470,6 +515,10 @@ local function nearestSpot(c)
     return best
 end
 
+function WP:EffectiveSpot()
+    return current and nearestSpot(current) or nil
+end
+
 -- Hearthstone advice for a target, weighed against walking or the flight advice (its cost is
 -- the straight-line walk minus what the flight saves). Returns an arrow target, or nil.
 local function hearthFor(cont, wx, wy, label, flight)
@@ -499,7 +548,7 @@ function WP:CorpseTarget()
             local ok, pos = pcall(C_DeathInfo.GetCorpseMapPosition, m)
             if ok and pos and pos.x and (pos.x > 0 or pos.y > 0) then
                 local cont, wx, wy = T.World(m, pos.x * 100, pos.y * 100)
-                if cont then corpse = { cont = cont, wx = wx, wy = wy } end
+                if cont then corpse = { map = m, x = pos.x * 100, y = pos.y * 100, cont = cont, wx = wx, wy = wy } end
                 break
             end
             local info = C_Map.GetMapInfo(m)
@@ -508,7 +557,7 @@ function WP:CorpseTarget()
     end
     if not corpse then return end
     return { label = "Back to your body", sub = current and ("then " .. current.title) or "run back to resurrect",
-             cont = corpse.cont, wx = corpse.wx, wy = corpse.wy, radius = 25, corpse = true }
+             map = corpse.map, x = corpse.x, y = corpse.y, cont = corpse.cont, wx = corpse.wx, wy = corpse.wy, radius = 25, corpse = true }
 end
 
 local function deathChanged()

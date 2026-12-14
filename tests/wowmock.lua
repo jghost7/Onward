@@ -152,6 +152,7 @@ C_Map = {
     GetMapWorldSize = function() return 1000, 1000 end,
     CanSetUserWaypointOnMap = function() return true end,
     SetUserWaypoint = function(p) MOCK.waypoint = p end,
+    GetUserWaypoint = function() return MOCK.waypoint end,
     ClearUserWaypoint = function() MOCK.waypoint = nil end,
 }
 UiMapPoint = { CreateFromCoordinates = function(m, x, y) return { map = m, x = x, y = y } end }

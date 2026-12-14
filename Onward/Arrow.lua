@@ -435,7 +435,8 @@ local function place()
 end
 
 function A:Sync()
-    local want = W.db.arrow and (WP:Current() ~= nil or WP:CorpseTarget() ~= nil)
+    local yielded = W.API and W.API.IsYielded("arrow")
+    local want = W.db.arrow and not yielded and (WP:Current() ~= nil or WP:CorpseTarget() ~= nil)
     if want and not f:IsShown() then
         f:Show()
         f:SetScript("OnUpdate", update)
@@ -507,6 +508,7 @@ W:On("WF_INIT", function() registerHearthClicks() place() end)
 W:On("WF_RESET_POSITION", place)
 W:On("WF_TARGET_CHANGED", function() A:Sync() end)
 W:On("WF_SETTINGS_CHANGED", function() place() A:Sync() end)
+W:On("WF_HANDOFF_CHANGED", function() A:Sync() end)
 W:On("CVAR_UPDATE", registerHearthClicks)
 W:On("PLAYER_REGEN_ENABLED", function() registerHearthClicks() if hearthPending then syncHearth(true) end end)
 W:On("BAG_UPDATE_DELAYED", function() if hearthActive or hearthBtn:IsShown() then syncHearth() end end)

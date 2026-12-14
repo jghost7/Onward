@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.9.20
+
+- **External navigation handoff API (`API.lua`, `_G.Onward.API` v1):**
+  - Added `Onward.API.SetNavHandoff(owner, opts)`, `GetNavHandoff([owner])`, `IsYielded(cap)`,
+    `GetDestination()`, and `OnDestinationChanged(fn)` so routing addons (such as AWP) can
+    subscribe to Onward's effective step destination (including cross-continent true targets and
+    live objective spots) while Onward continues advancing the guide, running proximity checks,
+    and silently learning flight networks.
+  - Supports yielding `waypoints` (Blizzard user waypoint + TomTom), `supertrack` (user waypoint
+    and no-coord quest supertracking), `flight` (taxi node highlighting, flight hint messages,
+    and auto-taxi `TakeTaxiNode`), and optional `arrow` visibility without altering user settings.
+- **Waypoint & supertracking setting-leak fixes (`Waypoint.lua`, `Travel.lua`):**
+  - Tracked Onward's last written Blizzard user waypoint (`ownPin`) and checked it against
+    `C_Map.GetUserWaypoint()` before clearing so disabling waypoints never wipes another addon's
+    or the player's pin.
+  - Decoupled TomTom waypoint output from the Blizzard waypoint toggle, and gated no-coordinate
+    quest supertracking (`C_SuperTrack.SetSuperTrackedQuestID`) on `waypoints` / handoff state.
+
 ## 0.9.19
 
 - **Clickable Hearthstone arrow medallion (`Arrow.lua`):**
